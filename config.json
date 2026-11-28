@@ -53,7 +53,7 @@
     "radius_chip": 6
   },
   "icon": {
-    "mode": "text",
+    "mode": "file",
     "text": "互创",
     "color": "#177846",
     "url": ""
