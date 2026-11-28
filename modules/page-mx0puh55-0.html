@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>园区绿色改造核算工具｜水—热—固废三链协同</title>
+<style>
+/* ========== 基础：纯黑白灰，全直角，无渐变 ========== */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink: #111111;
+  --g6: #444444;
+  --g4: #777777;
+  --g2: #cccccc;
+  --g1: #eeeeee;
+  --paper: #ffffff;
+  --bg: #f6f6f6;
+}
+html { background: var(--bg); }
+body {
+  font-family: "SimSun", "Songti SC", "Noto Serif SC", serif;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--paper);
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 0 28px 60px;
+  line-height: 1.75;
+}
+h1, h2, h3, h4, .hei, button, input, select, .badge, .kpi-num {
+  font-family: "SimHei", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+a { color: var(--ink); }
+
+/* ========== 页头 ========== */
+.site-head {
+  border-bottom: 4px double var(--ink);
+  padding: 30px 0 16px;
+  margin-bottom: 8px;
+}
+.site-head h1 { font-size: 28px; letter-spacing: 2px; }
+.site-head .sub { color: var(--g6); margin-top: 4px; }
+.site-head .meta {
+  margin-top: 10px; font-size: 13px; color: var(--g4);
+  border: 1px solid var(--g2); padding: 6px 10px; background: var(--bg);
+}
+.site-head nav { margin-top: 10px; font-size: 13px; }
+.site-head nav a {
+  display: inline-block; border: 1px solid var(--ink); text-decoration: none;
+  padding: 2px 10px; margin: 3px 6px 0 0; background: var(--paper);
+}
+.site-head nav a:hover { background: var(--ink); color: #fff; }
+
+/* ========== 分节 ========== */
+section { margin-top: 34px; }
+section > h2 {
+  font-size: 19px; letter-spacing: 1px;
+  border-left: 8px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  padding: 4px 0 4px 12px;
+  margin-bottom: 14px;
+}
+section > h2 .en { font-size: 12px; color: var(--g4); font-weight: normal; margin-left: 10px; }
+h3 { font-size: 15px; margin: 18px 0 8px; }
+p.note { font-size: 13px; color: var(--g4); }
+.box { border: 1px solid var(--ink); padding: 14px 18px; background: var(--paper); }
+.box.gray { background: var(--bg); border-color: var(--g6); }
+
+/* ========== 提示横幅 ========== */
+.banner {
+  margin-top: 12px; border: 2px solid var(--ink); background: var(--ink); color: #fff;
+  padding: 8px 14px; font-size: 14px;
+}
+.banner b { color: #fff; }
+
+/* ========== 表格 ========== */
+table { border-collapse: collapse; width: 100%; margin: 10px 0 4px; font-size: 14px; }
+th, td { border: 1px solid var(--ink); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--g1); font-weight: normal; font-family: "SimHei", "Microsoft YaHei", sans-serif; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.total td { background: var(--g1); font-family: "SimHei", "Microsoft YaHei", sans-serif; }
+
+/* ========== 边界条件控件 ========== */
+fieldset {
+  border: 1px solid var(--ink); margin: 12px 0; padding: 10px 16px 14px;
+}
+legend {
+  font-family: "SimHei", "Microsoft YaHei", sans-serif; font-size: 14px;
+  padding: 0 8px; border: 1px solid var(--ink); background: var(--g1);
+}
+.ctl-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; padding: 5px 0; }
+.ctl-row input[type=checkbox], .ctl-row input[type=radio] {
+  width: 15px; height: 15px; accent-color: #111; transform: translateY(2px); margin-right: 6px;
+}
+.ctl-row label { cursor: pointer; }
+.ctl-row .exp { font-size: 13px; color: var(--g4); }
+.binput {
+  width: 90px; border: 1px solid var(--g6); padding: 3px 6px; text-align: right;
+  font-size: 14px; background: #fff;
+}
+
+/* ========== 参数行 ========== */
+.pgroup { border: 1px solid var(--ink); margin: 16px 0; }
+.pgroup > .ghead {
+  background: var(--ink); color: #fff; padding: 5px 14px; font-size: 15px;
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+}
+.pgroup > .ghead .gnote { font-size: 12px; color: var(--g2); font-family: "SimSun", serif; }
+.prow { border-bottom: 1px dashed var(--g2); padding: 10px 14px; }
+.prow:last-child { border-bottom: none; }
+.prow.invalid { background: #f0f0f0; outline: 2px solid #111; outline-offset: -2px; }
+.prow .line1 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+.prow .pname { min-width: 200px; font-family: "SimHei", "Microsoft YaHei", sans-serif; font-size: 14px; }
+.prow input[type=number] {
+  width: 130px; border: 1px solid var(--g6); padding: 4px 8px; text-align: right;
+  font-size: 15px; background: #fff;
+}
+.prow input[type=number]:focus { outline: 2px solid var(--ink); }
+.prow .unit { color: var(--g6); font-size: 13px; min-width: 90px; }
+.prow .range { font-size: 12px; color: var(--g4); }
+.prow .line2 { margin-top: 4px; font-size: 13px; color: var(--g6); }
+.badge {
+  display: inline-block; border: 1px solid var(--ink); padding: 0 7px; font-size: 11px;
+  margin-right: 6px; background: var(--paper); color: var(--ink); line-height: 1.7;
+}
+.prow.hidden { display: none; }
+
+/* ========== 按钮 ========== */
+.btn {
+  border: 2px solid var(--ink); background: var(--paper); color: var(--ink);
+  padding: 8px 22px; font-size: 15px; cursor: pointer; letter-spacing: 2px; margin: 4px 8px 4px 0;
+}
+.btn:hover { background: var(--g1); }
+.btn.primary { background: var(--ink); color: #fff; }
+.btn.primary:hover { background: #333; }
+.btn.small { padding: 4px 12px; font-size: 13px; letter-spacing: 1px; }
+.btnrow { margin: 14px 0; }
+
+/* ========== 计算过程 ========== */
+#processBox .step { border: 1px solid var(--g2); border-left: 6px solid var(--ink); margin: 10px 0; padding: 10px 16px; }
+#processBox .step h4 { font-size: 14px; margin-bottom: 6px; }
+#processBox .step .f { font-family: "SimHei", "Microsoft YaHei", sans-serif; font-size: 14px; }
+#processBox .step .sub { color: var(--g6); font-size: 14px; font-variant-numeric: tabular-nums; }
+#processBox .step .res { margin-top: 4px; font-family: "SimHei", "Microsoft YaHei", sans-serif; }
+#processBox .step.off { border-left-color: var(--g2); color: var(--g4); }
+
+/* ========== 结果 ========== */
+.kpis { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0; }
+.kpi { border: 2px solid var(--ink); padding: 10px 16px; min-width: 170px; flex: 1; }
+.kpi .kpi-num { font-size: 26px; }
+.kpi .kpi-unit { font-size: 13px; color: var(--g4); margin-left: 4px; }
+.kpi .kpi-label { font-size: 13px; color: var(--g6); margin-top: 2px; }
+.kpi.dim { border-color: var(--g4); }
+.chartbox { border: 1px solid var(--ink); margin: 14px 0; padding: 12px 14px; }
+.chartbox .ct { font-family: "SimHei", "Microsoft YaHei", sans-serif; font-size: 14px; margin-bottom: 8px; }
+.chartbox svg { width: 100%; height: auto; display: block; }
+.warnlist { border: 2px solid var(--ink); background: var(--g1); padding: 10px 16px; margin: 10px 0; font-size: 14px; }
+svg text { font-family: "SimHei", "Microsoft YaHei", sans-serif; }
+
+/* ========== 使用说明 ========== */
+.guide-steps { counter-reset: gs; }
+.guide-steps .gstep { display: flex; gap: 12px; margin: 8px 0; }
+.guide-steps .gnum {
+  counter-increment: gs; flex: 0 0 30px; height: 30px; border: 2px solid var(--ink);
+  text-align: center; line-height: 27px; font-family: "SimHei", sans-serif; font-weight: bold;
+}
+.guide-steps .gnum::before { content: counter(gs); }
+
+footer { margin-top: 50px; border-top: 4px double var(--ink); padding-top: 12px; font-size: 12px; color: var(--g4); }
+
+@media print {
+  body { max-width: none; }
+  .btnrow, .site-head nav { display: none; }
+  section { page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <h1>园区绿色改造核算工具</h1>
+  <p class="sub">"水—热—固废"三链协同 · 可填可算 · 任何园区填入自己的参数即可复现整套核算</p>
+  <div class="meta">
+    适用对象：铝加工及同类工业园区 ｜ 核算口径：分项投资累加 + 年净收益逐项（毛收益−运维费）累加 + 静态回收期 ｜
+    运行方式：纯离线网页，不联网、不上传任何数据
+  </div>
+  <nav>
+    <a href="#sec-guide">使用说明</a>
+    <a href="#sec-bounds">边界条件</a>
+    <a href="#sec-params">参数填写</a>
+    <a href="#sec-calc">计算与过程</a>
+    <a href="#sec-result">核算结果</a>
+    <a href="#sec-auto">自动化方案</a>
+  </nav>
+</header>
+
+<div id="exampleBanner" class="banner" hidden>
+  当前载入：<b>示例数据——郑州市上街区中铝产业园绿色改造方案</b>（"互融共创"团队研究案例，2026）。
+  参数取自该研究的公开文件、实地走访与市场询价结果，计算结果应复现研究报告：总投资 2100 万元、年净收益 810 万元、静态回收期约 2.6 年。
+</div>
+
+<main>
+
+<!-- ================= 一、使用说明 ================= -->
+<section id="sec-guide">
+  <h2>一、使用说明 <span class="en">先读这一节，大约需要三分钟</span></h2>
+  <div class="box">
+    <p>这个工具把一项园区绿色改造研究里用到的核算方法做成了"可填可算"的网页。它不内置任何特定园区的数据——你看到的所有默认数字都只是示例，换园区时请逐项替换成自己的数据。</p>
+    <div class="guide-steps" style="margin-top:10px">
+      <div class="gstep"><div class="gnum"></div><div><b>核对边界条件。</b>第二节决定"算什么、按什么口径算"：三条链覆盖范围、预备费怎么提、回收期用静态还是动态口径等。每一项都附了解释，不确定就先用默认口径。</div></div>
+      <div class="gstep"><div class="gnum"></div><div><b>填写参数。</b>第三节分四组（水、热、固废、投资）加两组可选参数。每个参数旁边注明了单位、含义、合理取值范围和来源标记。拿不准的参数先按范围提示估，工具会用敏感性分析告诉你结论对这个数有多敏感。</div></div>
+      <div class="gstep"><div class="gnum"></div><div><b>点"开始计算"。</b>第四节逐步展示计算过程（公式 → 代入 → 中间量 → 结果），可以逐行核对；第五节是结果表、图和敏感性分析，需要留存或发给其他园区就点"导出CSV"。</div></div>
+    </div>
+    <h3>参数来源标记</h3>
+    <p style="font-size:14px">
+      <span class="badge">公开数据</span>来自环评公示、排污许可、政府批复等公开文件&nbsp;&nbsp;
+      <span class="badge">市场询价</span>来自设备平台报价或当地水价、气价&nbsp;&nbsp;
+      <span class="badge">实地走访</span>来自现场访谈与台账&nbsp;&nbsp;
+      <span class="badge">估算值</span>按产能与行业定额推算，误差可能达 ±25%&nbsp;&nbsp;
+      <span class="badge">示例估计</span>仅为演示流程填的数，务必替换&nbsp;&nbsp;
+      <span class="badge">报告口径</span>沿用原研究案例的取值口径
+    </p>
+    <p class="note" style="margin-top:8px">数据安全：本页面是纯静态离线网页，所有计算在你的浏览器里完成，没有任何数据会上传。</p>
+  </div>
+</section>
+
+<!-- ================= 二、边界条件配置 ================= -->
+<section id="sec-bounds">
+  <h2>二、边界条件配置 <span class="en">决定算什么、按什么口径算</span></h2>
+
+  <fieldset>
+    <legend>系统覆盖范围（不勾选的系统不参与投资与收益核算）</legend>
+    <div class="ctl-row"><input type="checkbox" id="sys_water" checked><label for="sys_water"><b>水系统</b>——分质供水</label><span class="exp">回用水只用于冷却塔补水、地面清洗和部分预处理，不接触产品；依托园区既有污水处理与回用设施，只补管网与计量。</span></div>
+    <div class="ctl-row"><input type="checkbox" id="sys_heat" checked><label for="sys_heat"><b>热系统</b>——梯级利用</label><span class="exp">余热按 90℃（清洗槽）→ 60℃（预处理、供暖）→ 40℃（温室防冻）梯级降温使用，保留燃气锅炉调峰。</span></div>
+    <div class="ctl-row"><input type="checkbox" id="sys_solid" checked><label for="sys_solid"><b>固废系统</b>——分类去向</label><span class="exp">一次铝灰回炉，二次铝灰送综合利用项目制高铝料；统一暂存库与收运，对接既有处置产能。</span></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>核算口径</legend>
+    <div class="ctl-row"><b>预备费：</b>
+      <input type="radio" name="cont_mode" id="cont_direct" value="direct" checked><label for="cont_direct">直接输入金额</label>
+      <input type="radio" name="cont_mode" id="cont_rate" value="rate"><label for="cont_rate">按分项投资小计的比例计提</label>
+      <span class="exp">原研究案例取直接输入 40 万元；其表注口径为"按 3%—5% 计"，两种方式都支持。</span>
+    </div>
+    <div class="ctl-row"><b>节水量输入方式：</b>
+      <input type="radio" name="w_mode" id="w_direct" value="direct" checked><label for="w_direct">直接输入年节水量</label>
+      <input type="radio" name="w_mode" id="w_rate" value="rate"><label for="w_rate">按"基准新鲜水量 × 节水率"推算</label>
+      <span class="exp">能拿到水表数据就直填节水量；只有用水定额时用第二种。</span>
+    </div>
+    <div class="ctl-row"><input type="checkbox" id="om_on" checked><label for="om_on"><b>逐项扣除运行维护费</b></label><span class="exp">原研究口径："金额已扣除运行维护费用"。勾选后每项收益 = 毛收益 − 该系统年运维费；不勾选则填 0 效果相同，但保留开关便于对照。</span></div>
+    <div class="ctl-row"><b>回收期口径：</b>
+      <input type="radio" name="pb_mode" id="pb_static" value="static" checked><label for="pb_static">静态回收期（不计资金时间价值，原研究口径）</label>
+      <input type="radio" name="pb_mode" id="pb_dynamic" value="dynamic"><label for="pb_dynamic">动态回收期（考虑折现）</label>
+      <span class="exp" id="discWrap">折现率 <input type="number" class="binput" id="disc_rate" value="5" min="0.1" max="30" step="0.5"> %/年</span>
+    </div>
+    <div class="ctl-row"><b>评估年限：</b><input type="number" class="binput" id="years" value="10" min="3" max="30" step="1"> 年
+      <span class="exp">用于绘制累计现金流曲线，观察几年回本、之后每年净赚多少。</span>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>可选收益（原研究按保守口径均未计入，默认关闭）</legend>
+    <div class="ctl-row"><input type="checkbox" id="opt_scrap"><label for="opt_scrap"><b>计入边角料集中返炉收益</b></label><span class="exp">电池铝板带废料、建筑铝材边角料集中返到再生铝线重熔。这条链只需车辆与台账、投入最小，但收益不在原研究的现金流里，为保守起见未计入——要计入请在参数区填量与单价。</span></div>
+    <div class="ctl-row"><input type="checkbox" id="opt_metal"><label for="opt_metal"><b>计入金属铝回收收益</b></label><span class="exp">依托处置项目每年回收的金属铝（原研究约 500 吨/年）。这属于区域资源化效益，不归园区现金流，原研究未计入。</span></div>
+  </fieldset>
+</section>
+
+<!-- ================= 三、参数填写 ================= -->
+<section id="sec-params">
+  <h2>三、参数填写 <span class="en">每项都注明单位、含义、合理取值与来源</span></h2>
+  <p class="note">下面的默认值是示例（郑州上街中铝产业园研究案例）。你可以直接改数字，也可以点下方按钮整体载入示例或清空。</p>
+  <div id="paramArea"></div>
+  <div class="btnrow">
+    <button class="btn" id="btnExample">载入示例：郑州上街中铝产业园</button>
+    <button class="btn" id="btnReset">恢复示例数值</button>
+    <button class="btn" id="btnClear">清空全部参数</button>
+  </div>
+</section>
+
+<!-- ================= 四、计算 ================= -->
+<section id="sec-calc">
+  <h2>四、计算 <span class="en">公式 → 代入 → 中间量 → 结果，逐步可核对</span></h2>
+  <div class="btnrow">
+    <button class="btn primary" id="btnCalc">开始计算</button>
+    <span class="note" id="calcTime"></span>
+  </div>
+  <div id="warnBox"></div>
+  <div id="processBox"></div>
+</section>
+
+<!-- ================= 五、结果 ================= -->
+<section id="sec-result">
+  <h2>五、核算结果 <span class="en">指标、明细、图与敏感性分析</span></h2>
+  <div class="btnrow">
+    <button class="btn" id="btnCSV">导出 CSV（可用 Excel 打开）</button>
+    <button class="btn" id="btnPrint">打印 / 另存为 PDF</button>
+  </div>
+  <div id="resultBox"></div>
+</section>
+
+<!-- ================= 六、自动化方案 ================= -->
+<section id="sec-auto">
+  <h2>六、自动化方案说明 <span class="en">这套工具把研究的核算流程自动化到了哪一步</span></h2>
+  <div class="box gray">
+    <p>原研究最后的展望是："把研究里的参数、边界条件和核算算法写成可填可算的网页，让别的园区也能照着跑一遍"（探究日志里叫"把绿色改造流程化"）。本工具就是这个设想的具体化，自动化链条分四步：</p>
+    <table>
+      <tr><th style="width:130px">环节</th><th>自动化内容</th><th style="width:290px">与原研究的对应关系</th></tr>
+      <tr><td>① 参数化</td><td>把散在报告、日志、Excel 核算表里的参数集中成一张带来源标记的参数表，每项注明单位、含义与合理取值范围，非法取值即时拦截。</td><td>研究报告"数据分三类"（公开文件 / 实地走访 / 市场询价）→ 页面的六种来源标记。</td></tr>
+      <tr><td>② 自动核算</td><td>公式固化在页面里，填完即算，避免手算串项；计算过程逐步展示（公式、代入值、中间量、结果），可逐行核对。</td><td>报告表 2（投资估算）与表 3（年净收益）的全部条目。</td></tr>
+      <tr><td>③ 自动检验</td><td>敏感性分析自动对总投资、协同量、水价、气价四个参数做 ±10%、±20% 扫描，给出回收期区间；对标校验自动做量级比对。</td><td>报告"参数 ±10%—±20% 时回收期 2.3—2.9 年"的敏感性分析；"把明泰吨铝节水 14 m³ 代回公式反推"的量级校验法。</td></tr>
+      <tr><td>④ 结果导出</td><td>参数快照、核算结果与敏感性表一键导出 CSV，Excel 直接打开，便于留存、对账和其他园区复用。</td><td>原研究 10 月 11 日"投资表与收益表在 Excel 里对上号"的核对环节。</td></tr>
+    </table>
+    <h3>这个工具不做什么</h3>
+    <p>它不代替真实计量——敏感性分析只能说明"结论对参数不敏感"，不能替代装表实测；它不内置任何特定园区的数据——示例载入只是为了演示流程；它也不判断企业意愿——谁投资、谁运维、收益怎么分，是工具算不出来、必须靠组织协调解决的事。这一点和原研究的反思完全一致。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  本工具依据"互融共创"团队《郑州市上街区中铝产业园绿色改造方案》的核算方法开发，算法与研究报告表 2、表 3 及敏感性分析口径一致。示例数据仅用于演示，换园区时请替换为自有数据。本工具不构成投资建议。
+</footer>
+
+<script>
+"use strict";
+/* =====================================================================
+   园区绿色改造核算工具（单文件版）
+   结构：一、参数定义 → 二、表单构建 → 三、读取与校验 → 四、核算算法
+         → 五、计算过程渲染 → 六、结果渲染（表+SVG图）→ 七、导出与事件
+   ===================================================================== */
+
+/* ---------- 一、参数定义 ---------- */
+const GROUPS = [
+  { key: "water",  name: "水系统参数", note: "分质供水：回用水只用于冷却塔补水、地面清洗和部分预处理，不接触产品" },
+  { key: "heat",   name: "热系统参数", note: "梯级利用：90 → 60 → 40 ℃ 逐级降温，保留燃气锅炉调峰" },
+  { key: "solid",  name: "固废系统参数", note: "一次铝灰回炉，二次铝灰制高铝料，统一暂存与收运" },
+  { key: "invest", name: "投资估算", note: "设备单价建议取同类报价中位数，安装与土建按当地定额估算" },
+  { key: "opt",    name: "可选收益参数（默认不计入）", note: "仅在边界条件中勾选后才参与核算" },
+  { key: "bench",  name: "对标校验（可选）", note: "用对标企业的吨铝节水指标做量级校验，只验证数量级、不验证数值" }
+];
+
+const PARAMS = [
+  // 水系统
+  { g:"water", id:"w_base", label:"年基准新鲜水量", unit:"万m³/年", def:111.1, min:1, max:100000, step:0.1, src:"估算值",
+    range:"≥ 1",
+    help:"园区现状全年取用的新鲜水总量。可按各厂产能×行业用水定额估算，或由取水许可、水费单据汇总。示例值按“节水量 66.66 万m³ ÷ 节水率 60%”反推。" },
+  { g:"water", id:"w_save", label:"年节水量", unit:"万m³/年", def:66.66, min:0, max:100000, step:0.01, src:"估算值",
+    range:"0 ≤ 节水量 ≤ 基准水量",
+    help:"改造后每年不再取用的新鲜水量。示例值 66.66 万m³（报告约数 66.7）。建议只数“可回用环节”：冷却塔补水、地面清洗、部分预处理等不接触产品的用水。" },
+  { g:"water", id:"w_rate", label:"节水率", unit:"%", def:60, min:5, max:95, step:1, src:"估算值",
+    range:"5% — 95%",
+    help:"节水量占基准新鲜水量的比例。存量园区受既有管网与水质分级限制，一般达不到新建保级循环线的水平（对标企业吨铝节水约 14 m³）；示例取 60%。" },
+  { g:"water", id:"w_price", label:"综合工业水价", unit:"元/m³", def:4.5, min:1, max:20, step:0.1, src:"市场询价",
+    range:"2 — 10（郑州约 4 — 5）",
+    help:"含水资源费与排水费口径的综合水价，按当地公开价格填写。水价长期波动有限，对回收期影响相对小。" },
+  { g:"water", id:"w_om", label:"水系统年运维费", unit:"万元/年", def:0, min:0, max:500, step:0.1, src:"估算值",
+    range:"0 — 500",
+    help:"回用水管网、加压泵站、在线计量的年运行维护费。示例案例中该部分已并入总体口径，取 0。" },
+  // 热系统
+  { g:"heat", id:"h_gas", label:"年替代天然气量", unit:"万m³/年", def:80, min:0, max:10000, step:0.1, src:"估算值",
+    range:"0 — 10000",
+    help:"热水管网与换热站每年可替代的天然气总量。按可回收余热量÷燃气热值折算，记得扣除输送与换热损失。示例值 80 万m³/年。" },
+  { g:"heat", id:"h_price", label:"园区结算气价", unit:"元/m³", def:3.5, min:1, max:10, step:0.1, src:"市场询价",
+    range:"2 — 6（郑州约 3.5 — 4）",
+    help:"园区实际结算气价，各地差异较大，建议按当地燃气公司报价填。" },
+  { g:"heat", id:"h_om", label:"热系统年运维费", unit:"万元/年", def:40, min:0, max:1000, step:0.1, src:"报告口径",
+    range:"0 — 1000",
+    help:"换热器、热水管网、换热站的年运维费。原研究未单列明细，示例值 40 万元按“80 万m³ × 3.5 元/m³ − 240 万元”反推设定，请按本地实际调整。" },
+  { g:"heat", id:"h_co2f", label:"CO₂ 排放因子", unit:"kg CO₂/m³", def:2.16, min:1, max:4, step:0.01, src:"报告口径",
+    range:"2.0 — 2.3",
+    help:"天然气的二氧化碳排放因子。示例取 2.16 kg CO₂/m³（原研究口径），不同来源略有差异。" },
+  // 固废
+  { g:"solid", id:"s_qty", label:"铝灰协同处置量", unit:"吨/年", def:3000, min:0, max:120000, step:10, src:"实地走访",
+    range:"≤ 园区处置能力（示例上限 12 万吨/年）",
+    help:"每年转入园区协同处置的铝灰量。示例值 3000 吨/年，按产渣比例与各厂加工规模估算并取下限；这是三条链里弹性最大的一个参数，扩量对回收期影响明显。" },
+  { g:"solid", id:"s_out", label:"现行外委处置单价", unit:"元/吨", def:1200, min:100, max:5000, step:10, src:"公示+访谈",
+    range:"500 — 2000",
+    help:"现在交给外部有资质单位处置的价格。不同来源口径在 1000 — 1500 元/吨之间，示例以生态环境局公示与现场访谈口径为准，取 1200 元/吨。填之前务必核实本地行情。" },
+  { g:"solid", id:"s_in", label:"园区协同处置单价", unit:"元/吨", def:300, min:0, max:2000, step:10, src:"估算值",
+    range:"100 — 800",
+    help:"园区内部协同处置的结算单价（含收运、暂存与处理成本分摊）。示例取 300 元/吨，对应“处置费 1200 → 300 元/吨”。" },
+  { g:"solid", id:"s_om", label:"固废系统年运维费", unit:"万元/年", def:0, min:0, max:500, step:0.1, src:"估算值",
+    range:"0 — 500",
+    help:"铝渣处理机、暂存库、收运计量的年运维费。示例案例中已并入总体口径，取 0。" },
+  { g:"solid", id:"s_total", label:"铝灰年总产生量", unit:"吨/年", def:4000, min:1, max:200000, step:10, src:"示例估计",
+    range:"≥ 协同量 + 回炉量",
+    help:"园区铝灰年总产生量（含暂不进入协同的部分），用于计算固废资源化率。示例值为估计数，务必替换。" },
+  { g:"solid", id:"s_back", label:"一次铝灰回炉量", unit:"吨/年", def:800, min:0, max:200000, step:10, src:"示例估计",
+    range:"≤ 总产生量",
+    help:"可直接回炉的一次铝灰年回炉量。示例值为估计数，务必替换。" },
+  // 投资
+  { g:"invest", id:"i_water", label:"水系统投资", unit:"万元", def:760, min:0, max:100000, step:10, src:"询价+定额",
+    range:"视园区规模",
+    help:"回用水管网、加压泵站、冷却塔补水改造与在线计量。示例按设备平台同类报价中位数估算，安装与土建按河南省定额。" },
+  { g:"invest", id:"i_heat", label:"热系统投资", unit:"万元", def:980, min:0, max:100000, step:10, src:"询价+定额",
+    range:"视园区规模",
+    help:"烟气换热器、梯级热水管网、换热站与供暖末端改造。注意：换热器报价离散度很大（同规格价差可达一倍），建议取同类报价中位数并剔除换热面积明显不符的报价。" },
+  { g:"invest", id:"i_solid", label:"固废系统投资", unit:"万元", def:320, min:0, max:100000, step:10, src:"询价+定额",
+    range:"视园区规模",
+    help:"铝渣处理机、铝灰暂存库、收运车辆与计量。" },
+  { g:"invest", id:"i_cont", label:"预备费（直接输入）", unit:"万元", def:40, min:0, max:10000, step:5, src:"报告口径",
+    range:"分项小计的 1% — 5%",
+    help:"不可预见费。示例取 40 万元（约占分项小计 1.9%）；原研究表注口径为“按 3%—5% 计”，与示例取值略有出入——需要按比例计提请到边界条件里切换。" },
+  { g:"invest", id:"i_cont_rate", label:"预备费比例（按比例计提时用）", unit:"%", def:3, min:0.5, max:10, step:0.5, src:"报告口径",
+    range:"3% — 5%",
+    help:"按水、热、固废三项已启用系统的投资小计乘以此比例计提预备费。" },
+  // 可选收益
+  { g:"opt", id:"o_scrap_qty", label:"边角料年返炉量", unit:"吨/年", def:2000, min:0, max:100000, step:10, src:"示例估计",
+    range:"视园区规模",
+    help:"电池铝板带废料、建筑铝材边角料等年集中返炉量。这条链只需车辆与台账，是投入最小的一条。" },
+  { g:"opt", id:"o_scrap_rev", label:"返炉单吨综合收益", unit:"元/吨", def:150, min:0, max:5000, step:10, src:"示例估计",
+    range:"视行情",
+    help:"省去外售中间环节的差价与运费，按本地行情填。示例值为估计数。" },
+  { g:"opt", id:"o_metal_qty", label:"年回收金属铝量", unit:"吨/年", def:500, min:0, max:100000, step:10, src:"报告口径",
+    range:"视处置规模",
+    help:"依托综合利用项目每年回收的金属铝量。示例取原研究口径约 500 吨/年。" },
+  { g:"opt", id:"o_metal_rev", label:"回收单吨净收益", unit:"元/吨", def:2000, min:0, max:20000, step:50, src:"示例估计",
+    range:"视铝价与成本",
+    help:"回收金属铝的售价减去提铝成本。注意：这部分属于区域资源化效益，原研究未计入园区现金流，默认不计入。" },
+  // 对标校验
+  { g:"bench", id:"b_yield", label:"对标吨铝节水量", unit:"m³/吨", def:14, min:0.1, max:100, step:0.1, src:"对标公开值",
+    range:"参考值 14 左右",
+    help:"对标企业公开的吨再生铝节水量。用途是量级校验：把该值乘以对标企业产量，反推其节水量，与本方案节水量比数量级——只能说明“量级对”，不能说明“数值准”。" },
+  { g:"bench", id:"b_prod", label:"对标企业年产量", unit:"万吨/年", def:10, min:0.1, max:1000, step:0.1, src:"示例估计",
+    range:"视对标企业规模",
+    help:"对标企业的再生铝年产量，用于上式的产量输入。" }
+];
+
+/* ---------- 二、表单构建 ---------- */
+function badgeOf(src) { return '<span class="badge">' + src + '</span>'; }
+
+function buildParams() {
+  const area = document.getElementById("paramArea");
+  let html = "";
+  for (const g of GROUPS) {
+    html += '<div class="pgroup"><div class="ghead"><span>' + g.name + '</span><span class="gnote">' + g.note + "</span></div>";
+    for (const p of PARAMS) {
+      if (p.g !== g.key) continue;
+      html += '<div class="prow" data-pid="' + p.id + '" data-group="' + p.g + '">' +
+        '<div class="line1">' +
+          '<span class="pname">' + p.label + '</span>' +
+          '<input type="number" id="' + p.id + '" value="' + p.def + '" min="' + p.min + '" max="' + p.max + '" step="' + p.step + '">' +
+          '<span class="unit">' + p.unit + '</span>' +
+          '<span class="range">建议取值：' + p.range + '</span>' +
+        "</div>" +
+        '<div class="line2">' + badgeOf(p.src) + p.help + "</div>" +
+      "</div>";
+    }
+    html += "</div>";
+  }
+  area.innerHTML = html;
+}
+
+function refreshVisibility() {
+  const wMode = document.querySelector('input[name=w_mode]:checked').value;
+  const cMode = document.querySelector('input[name=cont_mode]:checked').value;
+  setRowHidden("w_save", wMode !== "direct");
+  setRowHidden("w_rate", wMode !== "rate");
+  setRowHidden("i_cont", cMode !== "direct");
+  setRowHidden("i_cont_rate", cMode !== "rate");
+  const anyOpt = document.getElementById("opt_scrap").checked || document.getElementById("opt_metal").checked;
+  document.querySelectorAll('.prow[data-group="opt"]').forEach(function (r) {
+    r.classList.toggle("hidden", !anyOpt);
+  });
+}
+function setRowHidden(pid, hidden) {
+  document.querySelector('.prow[data-pid="' + pid + '"]').classList.toggle("hidden", hidden);
+}
+
+/* ---------- 三、读取与校验 ---------- */
+function readBoundary() {
+  return {
+    sys_water: document.getElementById("sys_water").checked,
+    sys_heat:  document.getElementById("sys_heat").checked,
+    sys_solid: document.getElementById("sys_solid").checked,
+    w_mode:    document.querySelector('input[name=w_mode]:checked').value,
+    om_on:     document.getElementById("om_on").checked,
+    cont_mode: document.querySelector('input[name=cont_mode]:checked').value,
+    pb_mode:   document.querySelector('input[name=pb_mode]:checked').value,
+    disc_rate: numOrNull(document.getElementById("disc_rate").value) / 100,
+    years:     numOrNull(document.getElementById("years").value) || 10,
+    opt_scrap: document.getElementById("opt_scrap").checked,
+    opt_metal: document.getElementById("opt_metal").checked
+  };
+}
+function numOrNull(x) { const v = parseFloat(x); return isFinite(v) ? v : NaN; }
+
+function readAndValidate() {
+  const b = readBoundary();
+  const v = {}, errors = [], warnings = [];
+  for (const p of PARAMS) {
+    const el = document.getElementById(p.id);
+    const row = el.closest(".prow");
+    const raw = el.value.trim();
+    if (row) row.classList.remove("invalid");
+    if (isRowHidden(p.id)) continue; // 未启用的可选参数不参与校验
+    if (raw === "" || !isFinite(parseFloat(raw))) {
+      errors.push("「" + p.label + "」未填写或不是数字。");
+      if (row) row.classList.add("invalid");
+      continue;
+    }
+    const val = parseFloat(raw);
+    if (val < p.min || val > p.max) {
+      errors.push("「" + p.label + "」超出合理范围（" + p.range + " " + p.unit + "），当前 " + val + "。");
+      if (row) row.classList.add("invalid");
+      continue;
+    }
+    v[p.id] = val;
+  }
+  // 关系型提示（不阻断，只提醒）
+  if (isFinite(v.w_save) && isFinite(v.w_base) && b.w_mode === "direct" && v.w_save > v.w_base) {
+    warnings.push("年节水量大于年基准新鲜水量，请核对——节水量不应超过现状取水量。");
+  }
+  if (isFinite(v.s_in) && isFinite(v.s_out) && v.s_in > v.s_out) {
+    warnings.push("园区协同处置单价高于现行外委单价，此场景下协同没有差价收益，请确认是否填反。");
+  }
+  if (isFinite(v.s_qty) && isFinite(v.s_back) && isFinite(v.s_total) && (v.s_qty + v.s_back) > v.s_total) {
+    warnings.push("协同处置量 + 回炉量大于铝灰年总产生量，资源化率将大于 100%，请核对。");
+  }
+  return { v: v, b: b, errors: errors, warnings: warnings };
+}
+function isRowHidden(pid) {
+  const row = document.querySelector('.prow[data-pid="' + pid + '"]');
+  return row ? row.classList.contains("hidden") : false;
+}
+
+/* ---------- 四、核算算法（与研究报告表2、表3口径一致） ---------- */
+function compute(v, b) {
+  const r = {};
+  // —— 水系统：年净收益 = 年节水量 × 水价 − 运维费（万m³ × 元/m³ = 万元）
+  r.dw = (b.w_mode === "direct") ? v.w_save : v.w_base * v.w_rate / 100;
+  r.water_gross = r.dw * v.w_price;
+  r.water_om = b.om_on ? v.w_om : 0;
+  r.water_net = b.sys_water ? r.water_gross - r.water_om : null;
+  // —— 热系统
+  r.heat_gross = v.h_gas * v.h_price;
+  r.heat_om = b.om_on ? v.h_om : 0;
+  r.heat_net = b.sys_heat ? r.heat_gross - r.heat_om : null;
+  // —— 固废系统：协同量 × 单价差 ÷ 10000（元/吨 × 吨 → 万元）
+  r.solid_diff = v.s_qty * (v.s_out - v.s_in) / 10000;
+  r.solid_om = b.om_on ? v.s_om : 0;
+  r.solid_net = b.sys_solid ? r.solid_diff - r.solid_om : null;
+  // —— 可选收益
+  r.scrap_net = b.opt_scrap ? v.o_scrap_qty * v.o_scrap_rev / 10000 : 0;
+  r.metal_net = b.opt_metal ? v.o_metal_qty * v.o_metal_rev / 10000 : 0;
+  r.annual_net = nz(r.water_net) + nz(r.heat_net) + nz(r.solid_net) + r.scrap_net + r.metal_net;
+  // —— 投资
+  r.invest_sub = (b.sys_water ? v.i_water : 0) + (b.sys_heat ? v.i_heat : 0) + (b.sys_solid ? v.i_solid : 0);
+  r.contingency = (b.cont_mode === "rate") ? r.invest_sub * v.i_cont_rate / 100 : v.i_cont;
+  r.invest_total = r.invest_sub + r.contingency;
+  // —— 回收期
+  r.pb_static = r.annual_net > 0 ? r.invest_total / r.annual_net : Infinity;
+  r.pb_dynamic = (b.pb_mode === "dynamic") ? dynamicPayback(r.annual_net, r.invest_total, b.disc_rate) : null;
+  // —— 环境指标
+  r.co2 = b.sys_heat ? v.h_gas * 10000 * v.h_co2f / 1000 : 0; // 万m³→m³，kg→t
+  r.water_rate = v.w_base > 0 ? r.dw / v.w_base : 0;
+  r.resource_rate = v.s_total > 0 ? (v.s_back + v.s_qty) / v.s_total : 0;
+  // —— 对标校验：产量(万t)×10000(t/万t)×单耗(m³/t)÷10000 = 万m³
+  r.bench_save = v.b_prod * 10000 * v.b_yield / 10000;
+  return r;
+}
+function nz(x) { return (x === null || !isFinite(x)) ? 0 : x; }
+function dynamicPayback(net, invest, rate) {
+  if (!(net > 0) || !(invest > 0)) return Infinity;
+  let cum = -invest;
+  for (let y = 1; y <= 200; y++) {
+    const prev = cum;
+    cum += net / Math.pow(1 + rate, y);
+    if (cum >= 0) return (y - 1) + (0 - prev) / (cum - prev);
+  }
+  return Infinity;
+}
+
+/* 敏感性：四个参数各自 ±10%、±20%，重算静态回收期 */
+function sensitivity(v, b) {
+  const base = paybackOf(v, b, null, null);
+  function rowOf(name, fn) {
+    const vals = [0.8, 0.9, 1, 1.1, 1.2].map(function (f) {
+      return paybackOf(v, b, fn, f);
+    });
+    return { name: name, vals: vals, base: base };
+  }
+  return [
+    rowOf("总投资", null), // 单独处理
+    rowOf("铝灰协同处置量", "s_qty"),
+    rowOf("综合工业水价", "w_price"),
+    rowOf("园区结算气价", "h_price")
+  ];
+}
+function paybackOf(v, b, key, factor) {
+  const vv = Object.assign({}, v);
+  if (key) vv[key] = v[key] * factor;
+  const dw = (b.w_mode === "direct") ? vv.w_save : vv.w_base * vv.w_rate / 100;
+  let net = 0;
+  if (b.sys_water) net += dw * vv.w_price - (b.om_on ? vv.w_om : 0);
+  if (b.sys_heat)  net += vv.h_gas * vv.h_price - (b.om_on ? vv.h_om : 0);
+  if (b.sys_solid) net += vv.s_qty * (vv.s_out - vv.s_in) / 10000 - (b.om_on ? vv.s_om : 0);
+  if (b.opt_scrap) net += vv.o_scrap_qty * vv.o_scrap_rev / 10000;
+  if (b.opt_metal) net += vv.o_metal_qty * vv.o_metal_rev / 10000;
+  let inv = (b.sys_water ? vv.i_water : 0) + (b.sys_heat ? vv.i_heat : 0) + (b.sys_solid ? vv.i_solid : 0);
+  inv += (b.cont_mode === "rate") ? inv * vv.i_cont_rate / 100 : vv.i_cont;
+  if (!key && factor) inv = inv * factor; // 总投资缩放
+  return (net > 0 && inv > 0) ? inv / net : Infinity;
+}
+
+/* ---------- 五、计算过程渲染 ---------- */
+function fmt(x, d) {
+  if (d === undefined) d = 1;
+  if (x === null || !isFinite(x)) return "—";
+  return x.toLocaleString("zh-CN", { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function stepHTML(title, formula, subst, result, off) {
+  return '<div class="step' + (off ? " off" : "") + '"><h4>' + title + "</h4>" +
+    '<div class="f">' + formula + "</div>" +
+    (subst ? '<div class="sub">代入：' + subst + "</div>" : "") +
+    (result ? '<div class="res">' + result + "</div>" : "") +
+    "</div>";
+}
+function renderProcess(v, b, r, warns, errs) {
+  const box = document.getElementById("processBox");
+  const warnBox = document.getElementById("warnBox");
+  let wh = "";
+  if (errs.length) wh += '<div class="warnlist"><b>以下问题需先修正，本次未重新计算：</b><br>' + errs.join("<br>") + "</div>";
+  if (warns.length) wh += '<div class="warnlist"><b>提醒（不影响计算，请自行核对）：</b><br>' + warns.join("<br>") + "</div>";
+  warnBox.innerHTML = wh;
+  if (errs.length) return;
+
+  let h = "";
+  // 1. 投资
+  const invRows = [];
+  if (b.sys_water) invRows.push("水系统 " + fmt(v.i_water, 0));
+  if (b.sys_heat) invRows.push("热系统 " + fmt(v.i_heat, 0));
+  if (b.sys_solid) invRows.push("固废系统 " + fmt(v.i_solid, 0));
+  h += stepHTML("第 1 步｜投资估算（报告表 2 口径）",
+    "总投资 = 已启用系统投资之和 + 预备费",
+    invRows.join("，") + "；预备费 = " + (b.cont_mode === "rate"
+      ? "小计 " + fmt(r.invest_sub, 0) + " × " + fmt(v.i_cont_rate, 1) + "%"
+      : fmt(v.i_cont, 0) + " 万元（直接输入）"),
+    "分项小计 <b>" + fmt(r.invest_sub, 1) + " 万元</b> ＋ 预备费 " + fmt(r.contingency, 1) +
+    " 万元 → 总投资 <b>" + fmt(r.invest_total, 1) + " 万元</b>");
+  // 2. 水
+  if (b.sys_water) {
+    const dwTxt = (b.w_mode === "direct")
+      ? "直接输入 " + fmt(v.w_save, 2) + " 万m³/年"
+      : fmt(v.w_base, 2) + " × " + fmt(v.w_rate, 0) + "%";
+    h += stepHTML("第 2 步｜水系统年净收益",
+      "年节水量 ΔW" + (b.w_mode === "direct" ? "（直接输入）" : " = 基准水量 × 节水率"),
+      dwTxt + " → ΔW = <b>" + fmt(r.dw, 2) + " 万m³/年</b>（节水率 " + fmt(r.water_rate * 100, 1) + "%）");
+    h += stepHTML("第 3 步｜水系统收益合成",
+      "水系统年净收益 = ΔW × 水价 − 水系统运维费",
+      fmt(r.dw, 2) + " 万m³ × " + fmt(v.w_price, 2) + " 元/m³ − " + fmt(r.water_om, 1) + " 万元",
+      "<b>" + fmt(r.water_net, 1) + " 万元/年</b>");
+  } else {
+    h += stepHTML("第 2—3 步｜水系统", "边界条件中未勾选，不参与核算。", "", "", true);
+  }
+  // 4. 热
+  if (b.sys_heat) {
+    h += stepHTML("第 4 步｜热系统年净收益",
+      "热系统年净收益 = 年替代气量 × 气价 − 热系统运维费",
+      fmt(v.h_gas, 1) + " 万m³ × " + fmt(v.h_price, 2) + " 元/m³ − " + fmt(r.heat_om, 1) + " 万元",
+      "<b>" + fmt(r.heat_net, 1) + " 万元/年</b>　（毛收益 " + fmt(r.heat_gross, 1) + " 万元）");
+  } else {
+    h += stepHTML("第 4 步｜热系统", "边界条件中未勾选，不参与核算。", "", "", true);
+  }
+  // 5. 固废
+  if (b.sys_solid) {
+    h += stepHTML("第 5 步｜固废系统年净收益",
+      "固废年净收益 = 协同量 × (外委单价 − 协同单价) ÷ 10000 − 固废运维费",
+      fmt(v.s_qty, 0) + " 吨 × (" + fmt(v.s_out, 0) + " − " + fmt(v.s_in, 0) + ") 元/吨 ÷ 10000 − " + fmt(r.solid_om, 1) + " 万元",
+      "<b>" + fmt(r.solid_net, 1) + " 万元/年</b>　（单价差 " + fmt(v.s_out - v.s_in, 0) + " 元/吨）");
+  } else {
+    h += stepHTML("第 5 步｜固废系统", "边界条件中未勾选，不参与核算。", "", "", true);
+  }
+  // 6. 可选收益
+  if (b.opt_scrap || b.opt_metal) {
+    const parts = [];
+    if (b.opt_scrap) parts.push("边角料返炉 " + fmt(v.o_scrap_qty, 0) + " 吨 × " + fmt(v.o_scrap_rev, 0) + " 元/吨 ÷ 10000 = " + fmt(r.scrap_net, 1) + " 万元");
+    if (b.opt_metal) parts.push("金属铝回收 " + fmt(v.o_metal_qty, 0) + " 吨 × " + fmt(v.o_metal_rev, 0) + " 元/吨 ÷ 10000 = " + fmt(r.metal_net, 1) + " 万元");
+    h += stepHTML("第 6 步｜可选收益（原研究保守口径未计入，此处按你的开关计入）",
+      "可选收益 = 各项按“量 × 单价 ÷ 10000”累加",
+      parts.join("；"), "<b>" + fmt(r.scrap_net + r.metal_net, 1) + " 万元/年</b>");
+  }
+  // 7. 合计
+  const netParts = [];
+  if (r.water_net !== null) netParts.push(fmt(r.water_net, 1));
+  if (r.heat_net !== null) netParts.push(fmt(r.heat_net, 1));
+  if (r.solid_net !== null) netParts.push(fmt(r.solid_net, 1));
+  if (r.scrap_net) netParts.push(fmt(r.scrap_net, 1));
+  if (r.metal_net) netParts.push(fmt(r.metal_net, 1));
+  h += stepHTML("第 7 步｜年净收益合计",
+    "年净收益 = 各系统净收益逐项累加" + (b.om_on ? "（已逐项扣除运维费）" : "（未扣运维费）"),
+    netParts.join(" ＋ "), "<b>" + fmt(r.annual_net, 1) + " 万元/年</b>");
+  // 8. 回收期
+  if (b.pb_mode === "static") {
+    h += stepHTML("第 8 步｜静态投资回收期",
+      "回收期 = 总投资 ÷ 年净收益（不计资金时间价值）",
+      fmt(r.invest_total, 1) + " ÷ " + fmt(r.annual_net, 1),
+      r.annual_net > 0 ? "<b>" + fmt(r.pb_static, 2) + " 年</b>" : "年净收益 ≤ 0，无法回收");
+  } else {
+    h += stepHTML("第 8 步｜动态投资回收期",
+      "逐年累计折现净现金流（折现率 " + fmt(b.disc_rate * 100, 1) + "%/年），首次转正的年份即动态回收期（按年内线性插值）",
+      "总投资 " + fmt(r.invest_total, 1) + " 万元，年净收益 " + fmt(r.annual_net, 1) + " 万元/年",
+      isFinite(r.pb_dynamic) ? "<b>" + fmt(r.pb_dynamic, 2) + " 年</b>（静态口径为 " + fmt(r.pb_static, 2) + " 年）" : "年净收益 ≤ 0，无法回收");
+  }
+  // 9. 环境指标
+  h += stepHTML("第 9 步｜环境效益指标",
+    "CO₂ 减排 = 替代气量 × 排放因子；资源化率 = (回炉量 + 协同量) ÷ 总产生量",
+    (b.sys_heat ? fmt(v.h_gas, 1) + " 万m³ × " + fmt(v.h_co2f, 2) + " kg/m³；" : "热系统未启用，CO₂ 减排记 0；") +
+    "(" + fmt(v.s_back, 0) + " + " + fmt(v.s_qty, 0) + ") ÷ " + fmt(v.s_total, 0),
+    (b.sys_heat ? "CO₂ 减排 <b>" + fmt(r.co2, 0) + " 吨/年</b>；" : "") +
+    "固废资源化率 <b>" + fmt(r.resource_rate * 100, 1) + "%</b>");
+  // 10. 对标校验
+  h += stepHTML("第 10 步｜对标量级校验（可选模块，只验证数量级）",
+    "对标节水量 = 对标企业产量 × 吨铝节水指标",
+    fmt(v.b_prod, 1) + " 万吨 × " + fmt(v.b_yield, 1) + " m³/吨",
+    "对标节水量 <b>" + fmt(r.bench_save, 1) + " 万m³/年</b>，本方案节水量 " + fmt(r.dw, 1) +
+    " 万m³/年，比值约 " + fmt(r.bench_save / Math.max(r.dw, 1e-9), 1) +
+    " ——同一数量级即通过（原研究口径：“只能说明量级对，不能说明数值准”）");
+
+  box.innerHTML = h;
+  document.getElementById("calcTime").textContent =
+    "计算完成于 " + new Date().toLocaleString("zh-CN");
+}
+
+/* ---------- 六、结果渲染 ---------- */
+function renderResults(v, b, r, errs) {
+  const box = document.getElementById("resultBox");
+  if (errs.length) { box.innerHTML = '<p class="note">请先修正参数填写区的错误，再查看结果。</p>'; return; }
+  let h = "";
+
+  // 核心指标
+  h += '<div class="kpis">';
+  h += kpi(fmt(r.invest_total, 1), "万元", "总投资", false);
+  h += kpi(fmt(r.annual_net, 1), "万元/年", "年净收益（" + (b.om_on ? "已扣运维费" : "未扣运维费") + "）", false);
+  const pbShow = (b.pb_mode === "dynamic") ? r.pb_dynamic : r.pb_static;
+  h += kpi(isFinite(pbShow) ? fmt(pbShow, 2) : "—", "年", (b.pb_mode === "dynamic" ? "动态" : "静态") + "回收期", false);
+  if (b.sys_water) h += kpi(fmt(r.dw, 1), "万m³/年", "年节新鲜水（节水率 " + fmt(r.water_rate * 100, 0) + "%）", true);
+  if (b.sys_heat) h += kpi(fmt(r.co2, 0), "吨/年", "CO₂ 减排", true);
+  if (b.sys_solid) h += kpi(fmt(r.resource_rate * 100, 1), "%", "固废资源化率", true);
+  h += "</div>";
+
+  // 表A 投资
+  h += "<h3>表 A｜投资估算</h3><table><tr><th>项目</th><th>金额 / 万元</th><th class='num'>占比</th></tr>";
+  function invRow(name, amt) {
+    return "<tr><td>" + name + "</td><td class='num'>" + fmt(amt, 1) + "</td><td class='num'>" +
+      (r.invest_total > 0 ? fmt(amt / r.invest_total * 100, 1) : "—") + "%</td></tr>";
+  }
+  if (b.sys_water) h += invRow("水系统（回用水管网、加压泵站、补水改造、在线计量）", v.i_water);
+  if (b.sys_heat) h += invRow("热系统（烟气换热器、梯级热水管网、换热站、末端改造）", v.i_heat);
+  if (b.sys_solid) h += invRow("固废系统（铝渣处理机、暂存库、收运与计量）", v.i_solid);
+  h += invRow("预备费" + (b.cont_mode === "rate" ? "（按 " + fmt(v.i_cont_rate, 1) + "% 计提）" : "（直接输入）"), r.contingency);
+  h += "<tr class='total'><td>合计</td><td class='num'>" + fmt(r.invest_total, 1) + "</td><td class='num'>100.0%</td></tr></table>";
+
+  // 表B 年净收益
+  h += "<h3>表 B｜年净收益核算</h3><table><tr><th>系统</th><th>测算依据</th><th class='num'>金额 / (万元/年)</th></tr>";
+  if (b.sys_water) h += "<tr><td>水</td><td>年节水 " + fmt(r.dw, 2) + " 万m³ × " + fmt(v.w_price, 2) + " 元/m³ − 运维 " + fmt(r.water_om, 1) + " 万元</td><td class='num'>" + fmt(r.water_net, 1) + "</td></tr>";
+  if (b.sys_heat) h += "<tr><td>热</td><td>年替代天然气 " + fmt(v.h_gas, 1) + " 万m³ × " + fmt(v.h_price, 2) + " 元/m³ − 运维 " + fmt(r.heat_om, 1) + " 万元</td><td class='num'>" + fmt(r.heat_net, 1) + "</td></tr>";
+  if (b.sys_solid) h += "<tr><td>固废</td><td>协同处置 " + fmt(v.s_qty, 0) + " t/a，单价由 " + fmt(v.s_out, 0) + " 降至 " + fmt(v.s_in, 0) + " 元/吨 − 运维 " + fmt(r.solid_om, 1) + " 万元</td><td class='num'>" + fmt(r.solid_net, 1) + "</td></tr>";
+  if (b.opt_scrap) h += "<tr><td>可选</td><td>边角料返炉 " + fmt(v.o_scrap_qty, 0) + " t/a × " + fmt(v.o_scrap_rev, 0) + " 元/吨</td><td class='num'>" + fmt(r.scrap_net, 1) + "</td></tr>";
+  if (b.opt_metal) h += "<tr><td>可选</td><td>金属铝回收 " + fmt(v.o_metal_qty, 0) + " t/a × " + fmt(v.o_metal_rev, 0) + " 元/吨</td><td class='num'>" + fmt(r.metal_net, 1) + "</td></tr>";
+  h += "<tr class='total'><td>合计</td><td>" + (b.om_on ? "已逐项扣除运行维护费" : "未扣运维费") + "</td><td class='num'>" + fmt(r.annual_net, 1) + "</td></tr></table>";
+  h += "<p class='note'>静态回收期 = " + fmt(r.invest_total, 1) + " ÷ " + fmt(r.annual_net, 1) + " ≈ " +
+    (isFinite(r.pb_static) ? fmt(r.pb_static, 2) + " 年" : "无法回收") +
+    (b.pb_mode === "dynamic" && isFinite(r.pb_dynamic) ? "；动态回收期（折现率 " + fmt(b.disc_rate * 100, 1) + "%）≈ " + fmt(r.pb_dynamic, 2) + " 年" : "") + "。</p>";
+
+  // 图1 投资构成
+  const invItems = [];
+  if (b.sys_water) invItems.push({ label: "水系统", value: v.i_water });
+  if (b.sys_heat) invItems.push({ label: "热系统", value: v.i_heat });
+  if (b.sys_solid) invItems.push({ label: "固废系统", value: v.i_solid });
+  invItems.push({ label: "预备费", value: r.contingency });
+  h += chartBox("图 1｜投资构成（万元）", hbar(invItems, "万元", "inv", false));
+
+  // 图2 收益构成
+  const revItems = [];
+  if (b.sys_water && r.water_net !== null) revItems.push({ label: "水系统", value: r.water_net });
+  if (b.sys_heat && r.heat_net !== null) revItems.push({ label: "热系统", value: r.heat_net });
+  if (b.sys_solid && r.solid_net !== null) revItems.push({ label: "固废系统", value: r.solid_net });
+  if (b.opt_scrap) revItems.push({ label: "边角料返炉", value: r.scrap_net });
+  if (b.opt_metal) revItems.push({ label: "金属铝回收", value: r.metal_net });
+  if (revItems.length) h += chartBox("图 2｜年净收益构成（万元/年）", hbar(revItems, "万元/年", "rev", false));
+
+  // 图3 敏感性
+  const sens = sensitivity(v, b);
+  h += "<h3>表 C｜敏感性分析（单参数变化时的静态回收期 / 年）</h3>";
+  h += "<table><tr><th>参数</th><th class='num'>−20%</th><th class='num'>−10%</th><th class='num'>基准</th><th class='num'>+10%</th><th class='num'>+20%</th></tr>";
+  for (const row of sens) {
+    h += "<tr><td>" + row.name + "</td>" + row.vals.map(function (x) {
+      return "<td class='num'>" + (isFinite(x) ? fmt(x, 2) : "—") + "</td>";
+    }).join("") + "</tr>";
+  }
+  h += "</table>";
+  h += "<p class='note'>原研究口径：四个参数单独在 ±10%—±20% 内变化时回收期落在 2.3—2.9 年之间；影响最大的是总投资和铝灰协同量，水价、气价的影响相对小。上表按你当前参数实时重算。</p>";
+  h += chartBox("图 3｜敏感性：回收期随单参数 ±20% 的变化区间（年）", sensChart(sens, "sens"));
+
+  // 图4 累计现金流
+  h += chartBox("图 4｜累计净现金流曲线（万元）", cashflowChart(r.annual_net, r.invest_total, b.years, b.disc_rate, "cf"));
+
+  // 对标校验
+  h += "<h3>对标量级校验</h3><div class='box gray'><p>对标企业（产量 " + fmt(v.b_prod, 1) +
+    " 万吨/年 × 吨铝节水 " + fmt(v.b_yield, 1) + " m³/吨）反推节水量 <b>" + fmt(r.bench_save, 1) +
+    " 万m³/年</b>；本方案节水量 <b>" + fmt(r.dw, 1) + " 万m³/年</b>。两者比值约 " +
+    fmt(r.bench_save / Math.max(r.dw, 1e-9), 1) + "，处于同一数量级——这种校验只能说明“量级对”，不能说明“数值准”。</p></div>";
+
+  box.innerHTML = h;
+}
+function kpi(num, unit, label, dim) {
+  return '<div class="kpi' + (dim ? " dim" : "") + '"><span class="kpi-num">' + num +
+    '</span><span class="kpi-unit">' + unit + '</span><div class="kpi-label">' + label + "</div></div>";
+}
+function chartBox(title, svg) {
+  return '<div class="chartbox"><div class="ct">' + title + "</div>" + svg + "</div>";
+}
+
+/* ---------- SVG 图表（原生绘制，黑白灰，无圆角） ---------- */
+const BAR_FILLS = ["#111111", "#666666", "#aaaaaa", "#dddddd"];
+
+function hbar(items, unit, uid, hatch) {
+  const W = 680, padL = 170, padR = 100, rowH = 36, padT = 8;
+  const H = padT + items.length * rowH + 34;
+  const max = Math.max.apply(null, items.map(function (i) { return i.value; }).concat([0.0001]));
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + unit + '构成条形图">';
+  s += "<defs><pattern id=\"hatch_" + uid + '" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">' +
+    '<rect width="6" height="6" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="6" stroke="#555" stroke-width="2"/></pattern></defs>';
+  const axisX = padL, axisY = padT, plotW = W - padL - padR, baseY = H - 28;
+  s += '<line x1="' + axisX + '" y1="' + axisY + '" x2="' + axisX + '" y2="' + baseY + '" stroke="#111" stroke-width="1.5"/>';
+  // 刻度
+  for (let t = 0; t <= 2; t++) {
+    const tv = max / 2 * t, tx = axisX + plotW / 2 * t;
+    s += '<line x1="' + tx + '" y1="' + baseY + '" x2="' + tx + '" y2="' + (baseY + 4) + '" stroke="#111"/>';
+    s += '<text x="' + tx + '" y="' + (baseY + 18) + '" font-size="11" text-anchor="middle" fill="#555">' + fmt(tv, 0) + "</text>";
+  }
+  s += '<text x="' + (axisX + plotW) + '" y="' + (baseY + 18) + '" font-size="11" text-anchor="end" fill="#555">单位：' + unit + "</text>";
+  items.forEach(function (it, i) {
+    const y = padT + i * rowH + 6;
+    const w = Math.max(it.value / max * plotW, 1);
+    const fill = hatch ? "url(#hatch_" + uid + ")" : BAR_FILLS[i % BAR_FILLS.length];
+    s += '<rect x="' + axisX + '" y="' + y + '" width="' + w + '" height="20" fill="' + fill + '" stroke="#111" stroke-width="0.8"/>';
+    s += '<text x="' + (axisX - 8) + '" y="' + (y + 15) + '" font-size="13" text-anchor="end" fill="#111">' + it.label + "</text>";
+    s += '<text x="' + (axisX + w + 6) + '" y="' + (y + 15) + '" font-size="12" fill="#111">' + fmt(it.value, 1) + "</text>";
+  });
+  return s + "</svg>";
+}
+
+function sensChart(rows, uid) {
+  const W = 680, padL = 150, padR = 60, rowH = 44, padT = 10;
+  const H = padT + rows.length * rowH + 46;
+  const all = [];
+  rows.forEach(function (r) { r.vals.forEach(function (x) { if (isFinite(x)) all.push(x); }); });
+  const max = Math.max.apply(null, all) * 1.12;
+  const plotW = W - padL - padR, baseY = H - 30;
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="敏感性区间图">';
+  s += '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + baseY + '" stroke="#111" stroke-width="1.5"/>';
+  s += '<line x1="' + padL + '" y1="' + baseY + '" x2="' + (W - padR + 20) + '" y2="' + baseY + '" stroke="#111" stroke-width="1.5"/>';
+  for (let t = 0; t <= 4; t++) {
+    const tx = padL + plotW / 4 * t;
+    s += '<line x1="' + tx + '" y1="' + baseY + '" x2="' + tx + '" y2="' + (baseY + 4) + '" stroke="#111"/>';
+    s += '<text x="' + tx + '" y="' + (baseY + 18) + '" font-size="11" text-anchor="middle" fill="#555">' + fmt(max / 4 * t, 1) + "</text>";
+  }
+  s += '<text x="' + (W - padR + 20) + '" y="' + (baseY + 18) + '" font-size="11" text-anchor="end" fill="#555">回收期 / 年</text>';
+  rows.forEach(function (r, i) {
+    const y = padT + i * rowH + 14;
+    const vals = r.vals.map(function (x) { return isFinite(x) ? padL + x / max * plotW : null; });
+    const x0 = vals[0] !== null ? vals[0] : padL;
+    const x4 = vals[4] !== null ? vals[4] : padL + plotW;
+    s += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" font-size="13" text-anchor="end" fill="#111">' + r.name + "</text>";
+    s += '<line x1="' + x0 + '" y1="' + y + '" x2="' + x4 + '" y2="' + y + '" stroke="#111" stroke-width="6" opacity="0.85"/>';
+    vals.forEach(function (vx, k) {
+      if (vx === null) return;
+      s += '<rect x="' + (vx - 2) + '" y="' + (y - 8) + '" width="4" height="16" fill="' + (k === 2 ? "#ffffff" : "#111") + '" stroke="#111"/>';
+    });
+    s += '<text x="' + (x4 + 8) + '" y="' + (y + 4) + '" font-size="11" fill="#555">' +
+      (isFinite(r.vals[4]) ? fmt(r.vals[4], 2) : "—") + "</text>";
+  });
+  return s + "</svg>";
+}
+
+function cashflowChart(net, invest, years, disc, uid) {
+  const W = 680, H = 320, padL = 70, padR = 24, padT = 20, padB = 44;
+  const N = Math.max(3, Math.min(30, Math.round(years || 10)));
+  const cumS = [0 - invest], cumD = [0 - invest];
+  let cs = -invest, cd = -invest;
+  for (let y = 1; y <= N; y++) {
+    cs += net; cd += net / Math.pow(1 + disc, y);
+    cumS.push(cs); cumD.push(cd);
+  }
+  const ymin = Math.min(0, invest * -1.05), ymax = Math.max(cs, cd, 1) * 1.08;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  function X(y) { return padL + y / N * plotW; }
+  function Y(v) { return padT + (ymax - v) / (ymax - ymin) * plotH; }
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="累计净现金流曲线">';
+  // 零线与坐标
+  s += '<line x1="' + padL + '" y1="' + Y(0) + '" x2="' + (W - padR) + '" y2="' + Y(0) + '" stroke="#111" stroke-width="1.2"/>';
+  s += '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (H - padB) + '" stroke="#111" stroke-width="1.5"/>';
+  // y 刻度
+  for (let t = 0; t <= 4; t++) {
+    const tv = ymin + (ymax - ymin) / 4 * t;
+    s += '<line x1="' + (padL - 4) + '" y1="' + Y(tv) + '" x2="' + padL + '" y2="' + Y(tv) + '" stroke="#111"/>';
+    s += '<text x="' + (padL - 8) + '" y="' + (Y(tv) + 4) + '" font-size="11" text-anchor="end" fill="#555">' + fmt(tv, 0) + "</text>";
+  }
+  // x 刻度（每格适量）
+  const step = N > 12 ? 2 : 1;
+  for (let y = 0; y <= N; y += step) {
+    s += '<line x1="' + X(y) + '" y1="' + (H - padB) + '" x2="' + X(y) + '" y2="' + (H - padB + 4) + '" stroke="#111"/>';
+    s += '<text x="' + X(y) + '" y="' + (H - padB + 18) + '" font-size="11" text-anchor="middle" fill="#555">' + y + "</text>";
+  }
+  s += '<text x="' + (W - padR) + '" y="' + (H - padB + 18) + '" font-size="11" text-anchor="end" fill="#555">运行年份 / 年</text>';
+  s += '<text x="' + (padL - 46) + '" y="' + (padT - 6) + '" font-size="11" fill="#555">累计净现金流 / 万元</text>';
+  // 两条曲线：静态实线、折现虚线
+  function poly(arr) {
+    return arr.map(function (v, y) { return X(y) + "," + Y(v); }).join(" ");
+  }
+  s += '<polyline points="' + poly(cumD) + '" fill="none" stroke="#777" stroke-width="1.6" stroke-dasharray="6 4"/>';
+  s += '<polyline points="' + poly(cumS) + '" fill="none" stroke="#111" stroke-width="2.2"/>';
+  // 回本点
+  if (net > 0) {
+    const bp = invest / net;
+    if (bp <= N) {
+      s += '<rect x="' + (X(bp) - 4) + '" y="' + (Y(0) - 4) + '" width="8" height="8" fill="#111"/>';
+      s += '<text x="' + (X(bp) + 8) + '" y="' + (Y(0) - 10) + '" font-size="12" fill="#111">静态回本 ' + fmt(bp, 1) + " 年</text>";
+    }
+  }
+  // 图例
+  s += '<rect x="' + (W - padR - 200) + '" y="' + (padT + 2) + '" width="18" height="3" fill="#111"/>';
+  s += '<text x="' + (W - padR - 176) + '" y="' + (padT + 8) + '" font-size="11" fill="#111">静态（不计折现）</text>';
+  s += '<rect x="' + (W - padR - 200) + '" y="' + (padT + 22) + '" width="18" height="3" fill="#777"/>';
+  s += '<text x="' + (W - padR - 176) + '" y="' + (padT + 28) + '" font-size="11" fill="#555">折现 ' + fmt(disc * 100, 1) + "%</text>";
+  return s + "</svg>";
+}
+
+/* ---------- 七、导出与事件 ---------- */
+function csvCell(x) {
+  const s = String(x);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportCSV() {
+  const check = readAndValidate();
+  if (check.errors.length) { alert("参数尚有错误，请先修正：\n" + check.errors.join("\n")); return; }
+  const vv = check.v, bb = check.b;
+  const r = compute(vv, bb);
+  const L = [];
+  L.push(["园区绿色改造核算结果（水—热—固废三链协同）"]);
+  L.push(["导出时间", new Date().toLocaleString("zh-CN")]);
+  L.push([]);
+  L.push(["一、边界条件"]);
+  L.push(["水系统", bb.sys_water ? "纳入" : "不纳入", "热系统", bb.sys_heat ? "纳入" : "不纳入", "固废系统", bb.sys_solid ? "纳入" : "不纳入"]);
+  L.push(["节水量输入方式", bb.w_mode === "direct" ? "直接输入" : "基准水量×节水率"]);
+  L.push(["扣运维费", bb.om_on ? "是" : "否", "预备费方式", bb.cont_mode === "direct" ? "直接输入" : "按比例 " + vv.i_cont_rate + "%"]);
+  L.push(["回收期口径", bb.pb_mode === "static" ? "静态" : "动态（折现率 " + (bb.disc_rate * 100) + "%）", "评估年限", bb.years + " 年"]);
+  L.push(["可选收益", "边角料返炉:" + (bb.opt_scrap ? "计入" : "不计入"), "金属铝回收:" + (bb.opt_metal ? "计入" : "不计入")]);
+  L.push([]);
+  L.push(["二、参数快照"]);
+  L.push(["参数", "数值", "单位"]);
+  for (const p of PARAMS) {
+    if (isRowHidden(p.id)) continue;
+    L.push([p.label, vv[p.id], p.unit]);
+  }
+  L.push([]);
+  L.push(["三、核算结果"]);
+  L.push(["指标", "数值", "单位"]);
+  L.push(["总投资", fmt(r.invest_total, 2), "万元"]);
+  L.push(["年净收益", fmt(r.annual_net, 2), "万元/年"]);
+  L.push(["静态回收期", isFinite(r.pb_static) ? fmt(r.pb_static, 2) : "无法回收", "年"]);
+  if (bb.pb_mode === "dynamic") L.push(["动态回收期", isFinite(r.pb_dynamic) ? fmt(r.pb_dynamic, 2) : "无法回收", "年"]);
+  if (bb.sys_water) L.push(["年节水量", fmt(r.dw, 2), "万m³/年"], ["节水率", fmt(r.water_rate * 100, 1), "%"]);
+  if (bb.sys_heat) L.push(["年替代天然气", fmt(vv.h_gas, 1), "万m³/年"], ["CO2减排", fmt(r.co2, 1), "吨/年"]);
+  if (bb.sys_solid) L.push(["固废资源化率", fmt(r.resource_rate * 100, 1), "%"]);
+  L.push([]);
+  L.push(["四、敏感性分析（静态回收期/年）"]);
+  L.push(["参数", "-20%", "-10%", "基准", "+10%", "+20%"]);
+  for (const row of sensitivity(vv, bb)) {
+    L.push([row.name].concat(row.vals.map(function (x) { return isFinite(x) ? fmt(x, 2) : "—"; })));
+  }
+  const csv = "\uFEFF" + L.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "园区绿色改造核算结果.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function setVals(vals) {
+  for (const p of PARAMS) {
+    const el = document.getElementById(p.id);
+    if (el && vals[p.id] !== undefined) el.value = vals[p.id];
+  }
+}
+function loadExample() {
+  const ex = {};
+  for (const p of PARAMS) ex[p.id] = p.def;
+  setVals(ex);
+  document.getElementById("sys_water").checked = true;
+  document.getElementById("sys_heat").checked = true;
+  document.getElementById("sys_solid").checked = true;
+  document.getElementById("om_on").checked = true;
+  document.getElementById("cont_direct").checked = true;
+  document.getElementById("w_direct").checked = true;
+  document.getElementById("pb_static").checked = true;
+  document.getElementById("opt_scrap").checked = false;
+  document.getElementById("opt_metal").checked = false;
+  document.getElementById("exampleBanner").hidden = false;
+  refreshVisibility();
+  runCalc();
+  window.scrollTo({ top: document.getElementById("sec-params").offsetTop - 10, behavior: "smooth" });
+}
+function clearAll() {
+  if (!confirm("确定清空全部参数？清空后需要重新填写或重新载入示例。")) return;
+  document.querySelectorAll('#paramArea input[type=number]').forEach(function (el) { el.value = ""; });
+  document.getElementById("exampleBanner").hidden = true;
+  document.getElementById("processBox").innerHTML = "";
+  document.getElementById("resultBox").innerHTML = '<p class="note">参数已清空。填好后点“开始计算”。</p>';
+}
+
+function runCalc() {
+  const { v, b, errors, warnings } = readAndValidate();
+  renderProcess(v, b, errors.length ? computeFallback(v, b) : compute(v, b), warnings, errors);
+  if (!errors.length) {
+    renderResults(v, b, compute(v, b), errors);
+  } else {
+    document.getElementById("resultBox").innerHTML = '<p class="note">请先修正参数填写区的错误，再查看结果。</p>';
+  }
+}
+/* 参数不完整时也给过程区一个占位对象，避免渲染报错 */
+function computeFallback(v, b) {
+  const safe = {};
+  for (const p of PARAMS) safe[p.id] = isFinite(v[p.id]) ? v[p.id] : p.def;
+  return compute(safe, b);
+}
+
+/* ---------- 初始化 ---------- */
+function init() {
+  buildParams();
+  refreshVisibility();
+  document.querySelectorAll('input[name=w_mode], input[name=cont_mode], #opt_scrap, #opt_metal').forEach(function (el) {
+    el.addEventListener("change", refreshVisibility);
+  });
+  document.getElementById("btnCalc").addEventListener("click", runCalc);
+  document.getElementById("btnExample").addEventListener("click", loadExample);
+  document.getElementById("btnReset").addEventListener("click", function () {
+    const ex = {}; for (const p of PARAMS) ex[p.id] = p.def;
+    setVals(ex); refreshVisibility(); runCalc();
+  });
+  document.getElementById("btnClear").addEventListener("click", clearAll);
+  document.getElementById("btnCSV").addEventListener("click", exportCSV);
+  document.getElementById("btnPrint").addEventListener("click", function () { window.print(); });
+  runCalc(); // 首次进入即以示例参数出结果，便于对照
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
