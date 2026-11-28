@@ -213,6 +213,13 @@ a:hover { text-decoration: underline; }
 .viewer-stage img {
   display: block; max-width: 100%; margin: 0 auto; padding: 20px;
 }
+/* 浏览器无法内嵌预览的类型（PPT / Excel / 自定义） */
+.viewer-stage .v-nopreview {
+  padding: 60px 24px; text-align: center; color: var(--text-2);
+  line-height: 1.8; background: var(--surface);
+}
+.viewer-stage .v-nopreview p { margin: 0 0 20px; font-size: 14px; }
+.viewer-stage .v-nopreview .btn { display: inline-block; text-decoration: none; }
 .viewer-empty { padding: 60px 20px; text-align: center; color: var(--text-2); }
 
 /* ---------- 页脚 ---------- */
