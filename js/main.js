@@ -276,8 +276,13 @@
 
     if (doc.type === "image") {
       var img = el("img");
-      img.src = doc.file; img.alt = doc.title; img.loading = "lazy";
+      var preview = String(doc.file).replace(/\.(jpe?g|png)$/i, "_preview.webp");
+      img.src = preview; img.alt = doc.title; img.loading = "lazy";
+      img.onerror = function () { if (img.src !== doc.file) img.src = doc.file; };
       stage.appendChild(img);
+      var openImg = el("a", "btn", "查看原图");
+      openImg.href = doc.file; openImg.target = "_blank"; openImg.rel = "noopener";
+      actions.appendChild(openImg);
     } else {
       var f = el("iframe");
       f.src = doc.file;
@@ -303,7 +308,16 @@
   }
 
   /* ---------- 启动 ---------- */
+  function clearNode(n) {
+    if (!n) return;
+    if ("innerHTML" in n) { n.innerHTML = ""; return; }
+    if (n.children && typeof n.children.length === "number") { n.children.length = 0; }
+  }
+
   function start(fallback) {
+    ["doc-grid", "module-list", "viewer-head", "viewer-stage"].forEach(function (id) {
+      clearNode(document.getElementById(id));
+    });
     applyText();
     applyTheme();
     applyIcon();
@@ -318,11 +332,36 @@
     }
   }
 
+  /* 先显示、后更新：首屏不等 config.json，用本机缓存或内置默认立即渲染；
+     线上配置异步取回后若有变化再重绘。后台改完点「强制刷新」(?t=...) 会绕过缓存。 */
+  var CACHE_KEY = "hrgc_config_v1";
+  function readCache() {
+    try {
+      if (typeof localStorage === "undefined") return null;
+      var raw = localStorage.getItem(CACHE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function writeCache(j) {
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(CACHE_KEY, JSON.stringify(j));
+    } catch (e) {}
+  }
+
   function boot() {
+    var force = /[?&]t=\d+/.test(String(location.search || ""));
+    var cached = force ? null : readCache();
+    CFG = merge(DEFAULT, cached || DEFAULT);
+    start(false);
+
     fetch("config.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (j) { CFG = merge(DEFAULT, j); start(false); })
-      .catch(function () { CFG = DEFAULT; start(true); });
+      .then(function (j) {
+        writeCache(j);
+        var next = merge(DEFAULT, j);
+        if (JSON.stringify(next) !== JSON.stringify(CFG)) { CFG = next; start(false); }
+      })
+      .catch(function () { /* 页面已用缓存/默认渲染，静默即可 */ });
   }
 
   if (document.readyState === "loading") {
