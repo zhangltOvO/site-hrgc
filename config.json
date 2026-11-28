@@ -5,14 +5,14 @@
     "title": "郑州上街中铝产业园绿色改造方案",
     "subtitle": "2026 年全国青少年科学研究探究建模能力大赛 · 项目",
     "brand": "中铝产业园绿色改造项目hub",
-    "team": "互容共创",
+    "team": "互融共创",
     "members": "张乐天 靳桐 李武燊",
     "school": "郑州市第二高级中学 · 高中组 · 科学与工程创新实践",
     "foot_domain": "hrgc.cc.cd",
     "foot_note": ""
   },
   "labels": {
-    "title_suffix": " · 项目资料站",
+    "title_suffix": " · 项目hub",
     "nav_docs": "文档资料",
     "nav_modules": "计算工具",
     "sec_docs": "文档资料",
@@ -35,7 +35,7 @@
     "viewer_not_found_desc": "请从主界面选择要查看的文件。",
     "viewer_date": "更新日期 ",
     "viewer_file": "文件 ",
-    "loading": "正在加载…",
+    "loading": "正在加载ing",
     "config_error": "配置读取失败，已显示默认设置。"
   },
   "theme": {
