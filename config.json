@@ -1,24 +1,26 @@
 {
   "version": 1,
-  "enabled": false,
+  "enabled": true,
+
   "site": {
     "title": "郑州上街中铝产业园绿色改造方案",
-    "subtitle": "2026 年全国青少年科学研究探究建模能力大赛 · 项目",
-    "brand": "中铝产业园绿色改造项目hub",
-    "team": "互融共创",
-    "members": "张乐天 靳桐 李武燊",
+    "subtitle": "2026 年全国青少年科学研究探究建模能力大赛 · 项目资料站",
+    "brand": "中铝产业园绿色改造 · 项目资料站",
+    "team": "互通首创",
+    "members": "靳桐（总体梳理与完善报告）｜李武燊（实地调研与日志整理）｜张乐天（项目思路与方案组织）",
     "school": "郑州市第二高级中学 · 高中组 · 科学与工程创新实践",
     "foot_domain": "hrgc.cc.cd",
     "foot_note": ""
   },
+
   "labels": {
-    "title_suffix": " · 项目hub",
+    "title_suffix": " · 项目资料站",
     "nav_docs": "文档资料",
     "nav_modules": "计算工具",
     "sec_docs": "文档资料",
     "sec_docs_hint": "点击卡片查看文件内容",
     "sec_modules": "工具模块",
-    "sec_modules_hint": "",
+    "sec_modules_hint": "预留扩展入口",
     "meta_team": "团队：",
     "card_updated": "更新 ",
     "card_view": "查看 →",
@@ -35,11 +37,12 @@
     "viewer_not_found_desc": "请从主界面选择要查看的文件。",
     "viewer_date": "更新日期 ",
     "viewer_file": "文件 ",
-    "loading": "正在加载ing",
+    "loading": "正在加载…",
     "config_error": "配置读取失败，已显示默认设置。"
   },
+
   "theme": {
-    "accent": "#4a4a52",
+    "accent": "#0a6640",
     "accent_text": "#ffffff",
     "bg": "#f5f5f7",
     "surface": "#ffffff",
@@ -52,17 +55,29 @@
     "radius_ctrl": 10,
     "radius_chip": 6
   },
+
   "icon": {
     "mode": "text",
-    "text": "互创",
-    "color": "#000000",
-    "url": "files/favicon.png?v=1795880283157"
+    "text": "铝",
+    "color": "",
+    "url": ""
   },
+
   "maintenance": {
     "title": "站点暂时关闭",
-    "note": "页面正在维护，请稍后再访问。               \n本网页用于2026 年全国青少年科学研究探究建模能力大赛 团队：互融共创 项目：郑州上街中铝产业园绿色改造方案\n",
+    "note": "页面正在维护，请稍后再访问。",
     "contact": ""
   },
+
+  "preload": {
+    "mode": "smart",
+    "on_idle": true,
+    "on_hover": true,
+    "prefetch_viewer": true,
+    "prefetch_previews": true,
+    "hover_delay_ms": 250
+  },
+
   "docs": [
     {
       "id": "shenbao",
@@ -101,6 +116,7 @@
       "summary": "核心创新点、三大循环系统流程、园区循环共生链与预期指标总览。"
     }
   ],
+
   "modules": [
     {
       "id": "calc",
