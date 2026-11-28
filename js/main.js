@@ -10,6 +10,7 @@
   /* 兜底默认配置：仅在 config.json 无法读取时使用 */
   var DEFAULT = {
     version: 1,
+    revision: 1,
     enabled: true,
     site: {
       title: "郑州上街中铝产业园绿色改造方案",
@@ -30,6 +31,8 @@
       badge_ready: "已上线", badge_pending: "开发中 · 预留入口", module_open: "打开工具",
       foot_team_suffix: " 项目组",
       doc_pdf: "PDF 文档", doc_image: "图片",
+      viewer_open_file: "打开 / 下载文件",
+      viewer_no_preview: "此类型文件无法在网页内预览，请点上方按钮打开或下载。",
       viewer_brand: "← 项目资料站", viewer_back: "← 返回主界面",
       viewer_open_pdf: "在新标签页打开 PDF",
       viewer_not_found: "未找到对应文档",
@@ -49,6 +52,13 @@
       mode: "smart", on_idle: true, on_hover: true,
       prefetch_viewer: true, prefetch_previews: true, hover_delay_ms: 250
     },
+    docTypes: [
+      { id: "pdf", label: "", ext: "pdf" },
+      { id: "image", label: "", ext: "png,jpg,jpeg,gif,webp,svg,bmp" },
+      { id: "ppt", label: "PPT 演示", ext: "ppt,pptx,pps,pot,ppsx,pptm" },
+      { id: "html", label: "HTML 网页", ext: "html,htm" },
+      { id: "excel", label: "Excel 表格", ext: "xls,xlsx,xlsm,xlsb,csv" }
+    ],
     docs: [
       { id: "shenbao", title: "大赛申报书", file: "files/shenbao.pdf", type: "pdf", date: "2026-11-06", desc: "2026 年全国青少年科学研究探究建模能力大赛申报书", summary: "项目基本信息、研究背景与选题依据、研究方案与预期成果的正式申报材料。" },
       { id: "report", title: "研究报告", file: "files/report.pdf", type: "pdf", date: "2026-11-06", desc: "郑州上街中铝产业园绿色改造方案 · 研究报告", summary: "围绕废水梯级利用与集中回用、熔炼余热回收与园区热网、铝灰及固废集中资源化三大循环系统，构建产业循环共生链，并给出投资与回收期测算。" },
@@ -94,9 +104,20 @@
   }
 
   function typeLabel(t) {
+    /* 类型名称优先取后台「文件类型管理」里配置的 label；
+       pdf / image 留空时沿用文字设置里的 doc_pdf / doc_image，
+       自定义类型未填名称时回退显示类型 id。 */
+    var list = (CFG && CFG.docTypes) || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].id === t && list[i].label) return list[i].label;
+    }
     if (t === "image") return L("doc_image");
     if (t === "pdf") return L("doc_pdf");
-    return String(t || "").toUpperCase();
+    return String(t || "文件").toUpperCase();
+  }
+
+  function previewable(t) {
+    return t === "pdf" || t === "image" || t === "html";
   }
 
   /* ---------- 文字 ---------- */
@@ -224,6 +245,11 @@
           card.appendChild(el("span", "badge ready", L("badge_ready")));
           var link = el("a", "module-open", L("module_open"));
           link.href = m.entry;
+          /* 站内 HTML 子页在新标签打开，避免访客离开主界面后无法返回 */
+          if (m.kind === "html" || !/^https?:\/\//i.test(String(m.entry))) {
+            link.target = "_blank";
+            link.rel = "noopener";
+          }
           card.appendChild(link);
         } else {
           card.appendChild(el("span", "badge", L("badge_pending")));
@@ -272,11 +298,13 @@
     var back = el("a", "btn", L("viewer_back"));
     back.href = "index.html";
     actions.appendChild(back);
-    if (doc.type === "pdf") {
-      var open = el("a", "btn primary", L("viewer_open_pdf"));
-      open.href = doc.file; open.target = "_blank"; open.rel = "noopener";
-      actions.appendChild(open);
-    }
+    /* 任何类型都提供原件入口：PPT / Excel 等浏览器不能内嵌预览，
+       必须给一个明确的「打开 / 下载」按钮，不再塞进空白 iframe。 */
+    var openLabel = doc.type === "pdf" ? L("viewer_open_pdf")
+      : doc.type === "image" ? "查看原图" : L("viewer_open_file");
+    var open = el("a", "btn primary", openLabel);
+    open.href = doc.file; open.target = "_blank"; open.rel = "noopener";
+    actions.appendChild(open);
     head.appendChild(actions);
 
     if (doc.type === "image") {
@@ -285,15 +313,19 @@
       img.src = preview; img.alt = doc.title; img.loading = "lazy";
       img.onerror = function () { if (img.src !== doc.file) img.src = doc.file; };
       stage.appendChild(img);
-      var openImg = el("a", "btn", "查看原图");
-      openImg.href = doc.file; openImg.target = "_blank"; openImg.rel = "noopener";
-      actions.appendChild(openImg);
-    } else {
+    } else if (previewable(doc.type)) {
       var f = el("iframe");
       f.src = doc.file;
       f.title = doc.title;
       f.setAttribute("allow", "fullscreen");
       stage.appendChild(f);
+    } else {
+      var box = el("div", "v-nopreview");
+      box.appendChild(el("p", null, L("viewer_no_preview")));
+      var direct = el("a", "btn primary", L("viewer_open_file"));
+      direct.href = doc.file; direct.target = "_blank"; direct.rel = "noopener";
+      box.appendChild(direct);
+      stage.appendChild(box);
     }
   }
 
@@ -398,6 +430,8 @@
 
   function preloadDoc(doc, front) {
     if (!doc || !doc.file) return;
+    /* PPT / Excel / 自定义类型无法内嵌预览，自动下载只会占带宽，跳过 */
+    if (!previewable(doc.type)) return;
     if (doc.type === "image") {
       enqueue(previewOf(doc.file), front);
       if (P.mode === "all") enqueue(doc.file, front);
@@ -528,12 +562,22 @@
     /* 预载策略必须等线上 config.json 确定后再启动：
        若用内置默认策略抢跑，后台把模式设为 off / all 时会出现误判。 */
 
-    fetch("config.json?t=" + Date.now(), { cache: "no-store" })
+    /* 带随机参数 + no-cache 请求头，绕过 GitHub Pages 的 CDN 缓存；
+       后台每次保存都会递增 revision，若某 CDN 节点仍返回更旧的配置，
+       则忽略该响应，避免刷新后「看起来恢复成初始值」。 */
+    fetch("config.json?t=" + Date.now(), {
+      cache: "no-store",
+      headers: { "Cache-Control": "no-cache", "Pragma": "no-cache" }
+    })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) {
-        writeCache(j);
-        var next = merge(DEFAULT, j);
-        if (JSON.stringify(next) !== JSON.stringify(CFG)) { CFG = next; start(false); }
+        var cached = readCache();
+        var stale = cached && Number(cached.revision || 0) > Number(j.revision || 0);
+        if (!stale) {
+          writeCache(j);
+          var next = merge(DEFAULT, j);
+          if (JSON.stringify(next) !== JSON.stringify(CFG)) { CFG = next; start(false); }
+        }
         initPreload();
       })
       .catch(function () { initPreload(); /* 页面已用缓存/默认渲染，静默即可 */ });
