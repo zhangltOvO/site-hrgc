@@ -1,18 +1,16 @@
 {
   "version": 1,
   "enabled": true,
-
   "site": {
     "title": "郑州上街中铝产业园绿色改造方案",
     "subtitle": "2026 年全国青少年科学研究探究建模能力大赛 · 项目资料站",
     "brand": "中铝产业园绿色改造 · 项目资料站",
-    "team": "互通首创",
-    "members": "靳桐（总体梳理与完善报告）｜李武燊（实地调研与日志整理）｜张乐天（项目思路与方案组织）",
+    "team": "互容共创",
+    "members": "张乐天 靳桐 李武燊",
     "school": "郑州市第二高级中学 · 高中组 · 科学与工程创新实践",
     "foot_domain": "hrgc.cc.cd",
     "foot_note": ""
   },
-
   "labels": {
     "title_suffix": " · 项目资料站",
     "nav_docs": "文档资料",
@@ -40,9 +38,8 @@
     "loading": "正在加载…",
     "config_error": "配置读取失败，已显示默认设置。"
   },
-
   "theme": {
-    "accent": "#0a6640",
+    "accent": "#4a4a52",
     "accent_text": "#ffffff",
     "bg": "#f5f5f7",
     "surface": "#ffffff",
@@ -55,20 +52,17 @@
     "radius_ctrl": 10,
     "radius_chip": 6
   },
-
   "icon": {
     "mode": "text",
-    "text": "铝",
-    "color": "",
+    "text": "互创",
+    "color": "#177846",
     "url": ""
   },
-
   "maintenance": {
     "title": "站点暂时关闭",
     "note": "页面正在维护，请稍后再访问。",
     "contact": ""
   },
-
   "docs": [
     {
       "id": "shenbao",
@@ -107,7 +101,6 @@
       "summary": "核心创新点、三大循环系统流程、园区循环共生链与预期指标总览。"
     }
   ],
-
   "modules": [
     {
       "id": "calc",
