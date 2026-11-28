@@ -213,16 +213,6 @@ a:hover { text-decoration: underline; }
 .viewer-stage img {
   display: block; max-width: 100%; margin: 0 auto; padding: 20px;
 }
-/* 逐页轻量预览：纵向排布，随滚动按需加载 */
-.viewer-stage .page-item { border-bottom: 1px solid var(--line); background: #fff; }
-.viewer-stage .page-item:last-child { border-bottom: 0; }
-.viewer-stage .page-img {
-  display: block; width: 100%; max-width: 900px; height: auto;
-  margin: 0 auto; padding: 16px 16px 8px; box-sizing: border-box;
-}
-.viewer-stage .page-num {
-  text-align: center; font-size: 12px; color: var(--text-3); padding: 4px 0 14px;
-}
 .viewer-empty { padding: 60px 20px; text-align: center; color: var(--text-2); }
 
 /* ---------- 页脚 ---------- */
