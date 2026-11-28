@@ -45,6 +45,10 @@
     },
     icon: { mode: "text", text: "铝", color: "", url: "" },
     maintenance: { title: "站点暂时关闭", note: "页面正在维护，请稍后再访问。", contact: "" },
+    preload: {
+      mode: "smart", on_idle: true, on_hover: true,
+      prefetch_viewer: true, prefetch_previews: true, hover_delay_ms: 250
+    },
     docs: [
       { id: "shenbao", title: "大赛申报书", file: "files/shenbao.pdf", type: "pdf", date: "2026-11-06", desc: "2026 年全国青少年科学研究探究建模能力大赛申报书", summary: "项目基本信息、研究背景与选题依据、研究方案与预期成果的正式申报材料。" },
       { id: "report", title: "研究报告", file: "files/report.pdf", type: "pdf", date: "2026-11-06", desc: "郑州上街中铝产业园绿色改造方案 · 研究报告", summary: "围绕废水梯级利用与集中回用、熔炼余热回收与园区热网、铝灰及固废集中资源化三大循环系统，构建产业循环共生链，并给出投资与回收期测算。" },
@@ -195,6 +199,7 @@
         if (!doc || doc.hidden) return;
         var a = el("a", "doc-card");
         a.href = "viewer.html?id=" + encodeURIComponent(doc.id);
+        a.setAttribute("data-preload-id", doc.id);
         a.appendChild(el("span", "doc-type", typeLabel(doc.type)));
         a.appendChild(el("h3", null, doc.title));
         a.appendChild(el("div", "doc-desc", doc.desc || ""));
@@ -307,6 +312,173 @@
     document.title = (CFG.maintenance.title || "站点暂时关闭") + L("title_suffix");
   }
 
+  /* ============================================================
+     资源预载（分层策略，可在后台「预载策略」中切换）
+     - smart（默认）：首屏加载完成后，于浏览器空闲时预热查看页骨架与
+       展板预览图（合计约 170KB）；鼠标悬停 / 键盘聚焦 / 触摸某张文档
+       卡片时，提前把该文档拉进浏览器 HTTP 缓存，点击时直接命中。
+     - all：加载完成后串行预载全部文档（约 8.5MB），即「打开网页就
+       开始预载所有文件」。功能可行，但会长时间占满带宽，默认不启用。
+     - off：完全关闭。
+     约束：所有自动预载都在 window.load 之后、浏览器空闲时串行执行，
+     不与首屏字体 / CSS 抢带宽；省流量模式或 2G 网络自动降级为 off。
+     线上资源带 Cache-Control: max-age=600 与 ETag，预取的结果可直接
+     被后续 <img> / <iframe> 复用。
+     ============================================================ */
+  var PRELOAD_DEFAULT = {
+    mode: "smart", on_idle: true, on_hover: true,
+    prefetch_viewer: true, prefetch_previews: true, hover_delay_ms: 250
+  };
+  var P = PRELOAD_DEFAULT;
+  var preloadStarted = false, warmed = {}, queued = {};
+  var preloadQueue = [], pumping = false, hoverTimer = null;
+
+  function preloadSettings() {
+    var src = (CFG && CFG.preload) || {}, out = {};
+    Object.keys(PRELOAD_DEFAULT).forEach(function (k) {
+      out[k] = src[k] === undefined ? PRELOAD_DEFAULT[k] : src[k];
+    });
+    if (["off", "smart", "all"].indexOf(out.mode) < 0) out.mode = "smart";
+    var d = Number(out.hover_delay_ms);
+    out.hover_delay_ms = isFinite(d) ? Math.max(0, Math.min(2000, d)) : 250;
+    return out;
+  }
+
+  function saveDataOn() {
+    try {
+      if (typeof navigator === "undefined") return false;
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!c) return false;
+      if (c.saveData) return true;
+      return /^(slow-?2g|2g)$/.test(String(c.effectiveType || ""));
+    } catch (e) { return false; }
+  }
+
+  function previewOf(file) {
+    return String(file).replace(/\.(jpe?g|png)$/i, "_preview.webp");
+  }
+
+  /* 取回完整响应体，确保整份资源写入浏览器 HTTP 缓存 */
+  function warm(url) {
+    if (!url || warmed[url]) return Promise.resolve(null);
+    warmed[url] = 1;
+    if (typeof fetch !== "function") return Promise.resolve(null);
+    return fetch(url, { credentials: "same-origin" })
+      .then(function (r) {
+        return (r && r.ok && typeof r.blob === "function") ? r.blob() : null;
+      })
+      .catch(function () { return null; });
+  }
+
+  /* 串行队列：同一时刻只下载一个，避免并发挤占本就不宽的线路 */
+  function pump() {
+    if (pumping) return;
+    var url = preloadQueue.shift();
+    if (!url) return;
+    pumping = true;
+    var done = function () {
+      pumping = false;
+      if (typeof setTimeout === "function") setTimeout(pump, 80);
+    };
+    warm(url).then(done, done);
+  }
+
+  function enqueue(url, front) {
+    if (!url || warmed[url] || queued[url]) return;
+    queued[url] = 1;
+    if (front) preloadQueue.unshift(url); else preloadQueue.push(url);
+    pump();
+  }
+
+  function docById(id) {
+    var out = null;
+    ((CFG && CFG.docs) || []).forEach(function (d) { if (d && d.id === id) out = d; });
+    return out;
+  }
+
+  function preloadDoc(doc, front) {
+    if (!doc || !doc.file) return;
+    if (doc.type === "image") {
+      enqueue(previewOf(doc.file), front);
+      if (P.mode === "all") enqueue(doc.file, front);
+    } else {
+      enqueue(doc.file, front);
+    }
+  }
+
+  function scheduleIdle(fn) {
+    try {
+      if (typeof requestIdleCallback === "function") {
+        requestIdleCallback(fn, { timeout: 2500 });
+        return;
+      }
+    } catch (e) {}
+    if (typeof setTimeout === "function") setTimeout(fn, 500);
+  }
+
+  function buildIdleQueue() {
+    P = preloadSettings();          // 以最终线上配置为准，避免用默认策略抢跑
+    if (P.mode === "off" || !P.on_idle) return;
+    if (P.prefetch_viewer) enqueue("viewer.html");
+    if (P.prefetch_previews) {
+      ((CFG && CFG.docs) || []).forEach(function (d) {
+        if (d && d.type === "image") enqueue(previewOf(d.file));
+      });
+    }
+    if (P.mode === "all") {
+      ((CFG && CFG.docs) || []).forEach(function (d) { preloadDoc(d, false); });
+    }
+  }
+
+  /* 事件委托：配置重绘会替换卡片，绑在 document 上不会失效 */
+  function bindHover() {
+    if (!P.on_hover || P.mode === "off") return;
+    try {
+      var h = function (e) {
+        P = preloadSettings();      // 配置可能在首屏之后才更新
+        if (P.mode === "off" || !P.on_hover) return;
+        var t = e && e.target;
+        if (!t || typeof t.closest !== "function") return;
+        var card = t.closest("[data-preload-id]");
+        if (!card) return;
+        var id = card.getAttribute("data-preload-id");
+        if (typeof clearTimeout === "function") clearTimeout(hoverTimer);
+        if (typeof setTimeout !== "function") return;
+        hoverTimer = setTimeout(function () { preloadDoc(docById(id), true); }, P.hover_delay_ms);
+      };
+      document.addEventListener("mouseover", h, { passive: true });
+      document.addEventListener("focusin", h, { passive: true });
+      document.addEventListener("touchstart", h, { passive: true });
+    } catch (e) {}
+  }
+
+  function initPreload() {
+    if (preloadStarted) return;
+    preloadStarted = true;
+    try {
+      if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+      if (typeof document === "undefined" || !document.getElementById("doc-grid")) return;
+      if (saveDataOn()) return;
+      P = preloadSettings();
+      if (P.mode === "off") return;
+      bindHover();
+      var kicked = false;
+      var kick = function () {
+        if (kicked) return;
+        kicked = true;
+        scheduleIdle(buildIdleQueue);
+      };
+      if (document.readyState === "complete") {
+        kick();                       // load 已过去，首屏资源已就位，可安全预热
+      } else {
+        window.addEventListener("load", kick, { once: true });
+        /* 兜底：若 config.json 比 load 更早返回、或 load 迟迟不触发，
+           3 秒后也会启动（此时首屏早已渲染完毕，不会抢带宽）。 */
+        if (typeof setTimeout === "function") setTimeout(kick, 3000);
+      }
+    } catch (e) {}
+  }
+
   /* ---------- 启动 ---------- */
   function clearNode(n) {
     if (!n) return;
@@ -353,6 +525,8 @@
     var cached = force ? null : readCache();
     CFG = merge(DEFAULT, cached || DEFAULT);
     start(false);
+    /* 预载策略必须等线上 config.json 确定后再启动：
+       若用内置默认策略抢跑，后台把模式设为 off / all 时会出现误判。 */
 
     fetch("config.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
@@ -360,8 +534,9 @@
         writeCache(j);
         var next = merge(DEFAULT, j);
         if (JSON.stringify(next) !== JSON.stringify(CFG)) { CFG = next; start(false); }
+        initPreload();
       })
-      .catch(function () { /* 页面已用缓存/默认渲染，静默即可 */ });
+      .catch(function () { initPreload(); /* 页面已用缓存/默认渲染，静默即可 */ });
   }
 
   if (document.readyState === "loading") {
