@@ -50,7 +50,10 @@
       prefetch_viewer: true, prefetch_previews: true, hover_delay_ms: 250
     },
     docs: [
-      { id: "shenbao", title: "大赛申报书", file: "files/shenbao.pdf", type: "pdf", date: "2026-11-06", desc: "2026 年全国青少年科学研究探究建模能力大赛申报书", summary: "项目基本信息、研究背景与选题依据、研究方案与预期成果的正式申报材料。" },
+      { id: "shenbao", title: "大赛申报书", file: "files/shenbao.pdf", type: "pdf",
+        pages: ["files/shenbao_p1.webp", "files/shenbao_p2.webp", "files/shenbao_p3.webp", "files/shenbao_p4.webp",
+                "files/shenbao_p5.webp", "files/shenbao_p6.webp", "files/shenbao_p7.webp", "files/shenbao_p8.webp"],
+        date: "2026-11-06", desc: "2026 年全国青少年科学研究探究建模能力大赛申报书", summary: "项目基本信息、研究背景与选题依据、研究方案与预期成果的正式申报材料。" },
       { id: "report", title: "研究报告", file: "files/report.pdf", type: "pdf", date: "2026-11-06", desc: "郑州上街中铝产业园绿色改造方案 · 研究报告", summary: "围绕废水梯级利用与集中回用、熔炼余热回收与园区热网、铝灰及固废集中资源化三大循环系统，构建产业循环共生链，并给出投资与回收期测算。" },
       { id: "log", title: "科学探究日志", file: "files/log.pdf", type: "pdf", date: "2026-11-06", desc: "郑州上街中铝产业园绿色改造方案 · 科学探究日志", summary: "记录实地调研、访谈、建模与方案迭代全过程的探究日志。" },
       { id: "zhanban", title: "项目展板", file: "files/zhanban.jpg", type: "image", date: "2026-11-06", desc: "项目展板（一图速览）", summary: "核心创新点、三大循环系统流程、园区循环共生链与预期指标总览。" }
@@ -279,7 +282,40 @@
     }
     head.appendChild(actions);
 
-    if (doc.type === "image") {
+    /* 逐页轻量预览：配置中给出 pages 数组时优先使用。
+       扫描件类大 PDF 在当前托管线路下整份下载极慢，改为逐页 WebP，
+       首屏只取第一页（约 60KB），其余滚动时按需加载；原始文件仍可
+       通过上方按钮在新标签页打开，内容与原件完全一致。 */
+    var pages = Array.isArray(doc.pages)
+      ? doc.pages.filter(function (p) { return typeof p === "string" && p; })
+      : [];
+    if (pages.length) {
+      var pager = el("div", "page-stack");
+      var fellBack = false;
+      /* 轻量页缺失或线路中断时自动回退到原始 PDF，页面永远不会白屏 */
+      var fallbackToPdf = function () {
+        if (fellBack) return;
+        fellBack = true;
+        clearNode(stage);
+        var ff = el("iframe");
+        ff.src = doc.file; ff.title = doc.title;
+        ff.setAttribute("allow", "fullscreen");
+        stage.appendChild(ff);
+      };
+      pages.forEach(function (src, i) {
+        var item = el("div", "page-item");
+        var pimg = el("img", "page-img");
+        pimg.src = src;
+        pimg.alt = doc.title + " · 第 " + (i + 1) + " 页";
+        pimg.loading = i === 0 ? "eager" : "lazy";
+        pimg.decoding = "async";
+        pimg.onerror = fallbackToPdf;
+        item.appendChild(pimg);
+        item.appendChild(el("div", "page-num", "第 " + (i + 1) + " / " + pages.length + " 页"));
+        pager.appendChild(item);
+      });
+      stage.appendChild(pager);
+    } else if (doc.type === "image") {
       var img = el("img");
       var preview = String(doc.file).replace(/\.(jpe?g|png)$/i, "_preview.webp");
       img.src = preview; img.alt = doc.title; img.loading = "lazy";
@@ -314,11 +350,12 @@
 
   /* ============================================================
      资源预载（分层策略，可在后台「预载策略」中切换）
-     - smart（默认）：首屏加载完成后，于浏览器空闲时预热查看页骨架与
-       展板预览图（合计约 170KB）；鼠标悬停 / 键盘聚焦 / 触摸某张文档
-       卡片时，提前把该文档拉进浏览器 HTTP 缓存，点击时直接命中。
-     - all：加载完成后串行预载全部文档（约 8.5MB），即「打开网页就
-       开始预载所有文件」。功能可行，但会长时间占满带宽，默认不启用。
+     - smart（默认）：首屏加载完成后，于浏览器空闲时预热查看页骨架、
+       展板预览图与各文档首页轻量图（合计约 250KB）；鼠标悬停 / 键盘
+       聚焦 / 触摸某张文档卡片时，提前把该文档的轻量页拉进 HTTP 缓存，
+       点击时直接命中。原始大文件永远只在访客主动点击「打开原件」时下载。
+     - all：加载完成后串行预载全部轻量页（约 1MB），即「打开网页就
+       开始预载」，但不再自动下载原始大文件，避免占满慢速线路。
      - off：完全关闭。
      约束：所有自动预载都在 window.load 之后、浏览器空闲时串行执行，
      不与首屏字体 / CSS 抢带宽；省流量模式或 2G 网络自动降级为 off。
@@ -397,7 +434,20 @@
   }
 
   function preloadDoc(doc, front) {
-    if (!doc || !doc.file) return;
+    if (!doc) return;
+    var pages = Array.isArray(doc.pages)
+      ? doc.pages.filter(function (p) { return typeof p === "string" && p; })
+      : [];
+    if (pages.length) {
+      /* 有逐页轻量预览时只预热这些小图，绝不自动拉取原始大文件 */
+      if (front) {
+        for (var i = pages.length - 1; i >= 0; i--) enqueue(pages[i], true);
+      } else {
+        pages.forEach(function (u) { enqueue(u, false); });
+      }
+      return;
+    }
+    if (!doc.file) return;
     if (doc.type === "image") {
       enqueue(previewOf(doc.file), front);
       if (P.mode === "all") enqueue(doc.file, front);
@@ -422,7 +472,9 @@
     if (P.prefetch_viewer) enqueue("viewer.html");
     if (P.prefetch_previews) {
       ((CFG && CFG.docs) || []).forEach(function (d) {
-        if (d && d.type === "image") enqueue(previewOf(d.file));
+        if (!d) return;
+        if (d.type === "image") enqueue(previewOf(d.file));
+        else if (Array.isArray(d.pages) && d.pages.length) enqueue(d.pages[0]);
       });
     }
     if (P.mode === "all") {
