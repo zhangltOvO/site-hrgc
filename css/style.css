@@ -30,7 +30,8 @@
   --text-3: #aeaeb2;
   --line: #e2e2e7;
   --accent: #0a6640;        /* 与项目"绿色改造"主题一致的沉稳绿 */
-  --accent-weak: #eef4f1;
+  --accent-text: #ffffff;   /* 主色按键上的文字颜色，后台可改 */
+  --accent-weak: #eef4f1;   /* 由主色自动混合生成，运行时覆盖 */
   --danger: #b6443c;
 
   /* 同心圆角：页面卡片 20 / 面板 16 / 控件 10 / 徽标 6 */
@@ -174,7 +175,7 @@ a:hover { text-decoration: underline; }
 }
 .module-card a.module-open {
   align-self: center;
-  font-size: 13.5px; color: #fff; background: var(--accent);
+  font-size: 13.5px; color: var(--accent-text); background: var(--accent);
   border-radius: var(--r-ctrl); padding: 8px 18px;
 }
 .module-card a.module-open:hover { text-decoration: none; opacity: .92; }
@@ -195,7 +196,7 @@ a:hover { text-decoration: underline; }
   border: 1px solid var(--line); background: var(--surface); color: var(--text);
 }
 .btn:hover { background: var(--bg); text-decoration: none; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .btn.primary:hover { opacity: .92; background: var(--accent); }
 
 .viewer-stage {
@@ -255,6 +256,24 @@ table.filelist th, table.filelist td {
 }
 table.filelist th { color: var(--text-2); font-weight: 400; font-size: 12.5px; }
 table.filelist td.num { color: var(--text-3); }
+
+/* ---------- 站点关闭状态 ---------- */
+.maintenance {
+  max-width: 620px; margin: 10vh auto 0;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-page); box-shadow: var(--shadow);
+  padding: 48px 40px; text-align: center;
+}
+.maintenance .m-mark { font-size: 30px; color: var(--text-3); line-height: 1; margin-bottom: 18px; }
+.maintenance h1 { font-size: 24px; font-weight: 700; margin-bottom: 12px; }
+.maintenance p { font-size: 14.5px; color: var(--text-2); }
+.maintenance .m-contact { margin-top: 16px; font-size: 13px; color: var(--text-3); }
+.config-warn {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  z-index: 90; font-size: 12.5px; color: var(--text-2);
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-chip); padding: 7px 14px; box-shadow: var(--shadow);
+}
 
 /* 响应式 */
 @media (max-width: 640px) {
