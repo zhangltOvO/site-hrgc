@@ -11,11 +11,10 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">中铝产业园绿色改造 · 项目资料站</div>
+      <div class="brand" id="topbar-brand">中铝产业园绿色改造 · 项目资料站</div>
       <nav>
-        <a href="#docs">文档资料</a>
-        <a href="#modules">计算工具</a>
-        <a href="admin.html" title="后台管理">后台管理</a>
+        <a href="#docs" data-t="nav_docs">文档资料</a>
+        <a href="#modules" data-t="nav_modules">计算工具</a>
       </nav>
     </div>
   </header>
@@ -29,18 +28,18 @@
 
     <section class="section" id="docs">
       <div class="section-head">
-        <h2>文档资料</h2>
-        <span class="hint">点击卡片查看文件内容</span>
+        <h2 data-t="sec_docs">文档资料</h2>
+        <span class="hint" data-t="sec_docs_hint">点击卡片查看文件内容</span>
       </div>
-      <div class="doc-grid" id="doc-grid"><!-- 由 data.js 渲染 --></div>
+      <div class="doc-grid" id="doc-grid"><!-- 由 config.json 渲染 --></div>
     </section>
 
     <section class="section" id="modules">
       <div class="section-head">
-        <h2>工具模块</h2>
-        <span class="hint">预留扩展入口</span>
+        <h2 data-t="sec_modules">工具模块</h2>
+        <span class="hint" data-t="sec_modules_hint">预留扩展入口</span>
       </div>
-      <div id="module-list"><!-- 由 data.js 渲染 --></div>
+      <div id="module-list"><!-- 由 config.json 渲染 --></div>
     </section>
 
     <footer class="footer">
@@ -48,16 +47,12 @@
         <span id="foot-team"></span>
         <span class="dot">·</span>
         <span id="foot-school"></span>
+        <span id="foot-note"></span>
       </div>
-      <div>
-        <a href="admin.html">后台管理</a>
-        <span class="dot">·</span>
-        <span>zhanglt.cc.cd</span>
-      </div>
+      <div><span id="foot-domain">hrgc.cc.cd</span></div>
     </footer>
   </main>
 
-  <script src="data.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
