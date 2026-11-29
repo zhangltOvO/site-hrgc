@@ -426,7 +426,13 @@
 
     loadPdfLib().then(function (lib) {
       if (token !== pvToken) return null;
-      return lib.getDocument({ url: doc.file }).promise;
+      return lib.getDocument({
+        url: doc.file,
+        onProgress: function (d) {
+          if (token !== pvToken || !d || !d.total) return;
+          msg.textContent = L("viewer_pdf_loading") + " " + Math.round(d.loaded / d.total * 100) + "%";
+        }
+      }).promise;
     }).then(function (pdfDoc) {
       if (token !== pvToken || !pdfDoc) return;
       pdf = pdfDoc; total = pdfDoc.numPages;
