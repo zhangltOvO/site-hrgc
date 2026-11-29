@@ -222,6 +222,54 @@ a:hover { text-decoration: underline; }
 .viewer-stage .v-nopreview .btn { display: inline-block; text-decoration: none; }
 .viewer-empty { padding: 60px 20px; text-align: center; color: var(--text-2); }
 
+/* ---------- 移动端在线预览 ---------- */
+.pdf-view { background: var(--bg); }
+.pdf-bar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding: 10px 14px; background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.pdf-btn {
+  font-size: 13px; padding: 7px 14px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--r-ctrl);
+  background: var(--surface); color: var(--text);
+}
+.pdf-btn:disabled { opacity: .4; cursor: default; }
+.pdf-info { font-size: 13px; color: var(--text-2); min-width: 100px; text-align: center; }
+.pdf-msg { padding: 40px 20px; text-align: center; color: var(--text-2); font-size: 14px; line-height: 2; }
+.pdf-msg .btn { margin-top: 14px; text-decoration: none; }
+.pdf-pages { padding: 12px; }
+.pdf-page {
+  margin: 0 auto 14px; background: #fff; border: 1px solid var(--line);
+  border-radius: var(--r-chip); overflow: hidden; box-shadow: var(--shadow);
+  min-height: 120px;
+}
+.pdf-canvas { display: block; width: 100%; height: auto; }
+.pdf-page-num {
+  padding: 6px 10px; font-size: 12px; color: var(--text-3);
+  border-bottom: 1px solid var(--line);
+}
+.office-hint {
+  margin: 0; padding: 10px 16px; font-size: 12.5px;
+  color: var(--text-2); border-bottom: 1px solid var(--line);
+}
+.office-view iframe {
+  display: block; width: 100%; height: calc(100vh - 260px);
+  min-height: 420px; border: 0; background: #fff;
+}
+.viewer-stage img.v-image {
+  display: block; max-width: 100%; height: auto; margin: 0 auto;
+  padding: 20px; cursor: zoom-in;
+}
+.viewer-stage img.v-image.zoomed {
+  max-width: none; width: 200%; cursor: zoom-out;
+}
+.v-zoom-hint {
+  margin: 0; padding: 0 16px 16px; text-align: center;
+  font-size: 12px; color: var(--text-3);
+}
+
 /* ---------- 页脚 ---------- */
 .footer {
   margin-top: 56px; padding: 22px 0 8px;
@@ -287,5 +335,14 @@ table.filelist td.num { color: var(--text-3); }
   .wrap { padding: 20px 16px 48px; }
   .hero { padding: 28px 22px; }
   .hero h1 { font-size: 22px; }
-  .viewer-stage iframe { height: calc(100vh - 260px); min-height: 420px; }
+  .viewer-head { padding: 20px 18px; }
+  .viewer-actions { gap: 8px; }
+  .viewer-actions .btn { padding: 8px 14px; }
+  .viewer-stage iframe,
+  .office-view iframe { height: calc(100vh - 250px); min-height: 380px; }
+  .viewer-stage img.v-image { padding: 12px; }
+  .pdf-pages { padding: 8px; }
+  .pdf-page { margin-bottom: 10px; }
+  .pdf-bar { gap: 10px; padding: 9px 10px; }
+  .pdf-btn { padding: 7px 12px; }
 }
