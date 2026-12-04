@@ -222,39 +222,12 @@ a:hover { text-decoration: underline; }
 .viewer-stage .v-nopreview .btn { display: inline-block; text-decoration: none; }
 .viewer-empty { padding: 60px 20px; text-align: center; color: var(--text-2); }
 
-/* ---------- 移动端在线预览 ---------- */
-.pdf-view { background: var(--bg); }
-.pdf-bar {
-  position: sticky; top: 0; z-index: 5;
-  display: flex; align-items: center; justify-content: center; gap: 14px;
-  padding: 10px 14px; background: var(--surface);
-  border-bottom: 1px solid var(--line);
-}
-.pdf-btn {
-  font-size: 13px; padding: 7px 14px; cursor: pointer;
-  border: 1px solid var(--line); border-radius: var(--r-ctrl);
-  background: var(--surface); color: var(--text);
-}
-.pdf-btn:disabled { opacity: .4; cursor: default; }
-.pdf-info { font-size: 13px; color: var(--text-2); min-width: 100px; text-align: center; }
-.pdf-msg { padding: 40px 20px; text-align: center; color: var(--text-2); font-size: 14px; line-height: 2; }
-.pdf-msg .btn { margin-top: 14px; text-decoration: none; }
-.pdf-pages { padding: 12px; }
-.pdf-page {
-  margin: 0 auto 14px; background: #fff; border: 1px solid var(--line);
-  border-radius: var(--r-chip); overflow: hidden; box-shadow: var(--shadow);
-  min-height: 120px;
-}
-.pdf-canvas { display: block; width: 100%; height: auto; }
-.pdf-page-num {
-  padding: 6px 10px; font-size: 12px; color: var(--text-3);
-  border-bottom: 1px solid var(--line);
-}
+/* ---------- 在线预览 ---------- */
 .office-hint {
   margin: 0; padding: 10px 16px; font-size: 12.5px;
   color: var(--text-2); border-bottom: 1px solid var(--line);
 }
-.office-view iframe {
+.office-iframe {
   display: block; width: 100%; height: calc(100vh - 260px);
   min-height: 420px; border: 0; background: #fff;
 }
@@ -268,48 +241,6 @@ a:hover { text-decoration: underline; }
 .v-zoom-hint {
   margin: 0; padding: 0 16px 16px; text-align: center;
   font-size: 12px; color: var(--text-3);
-}
-
-/* ---------- 本地表格 / 文本预览（不依赖外部服务） ---------- */
-.local-view { background: var(--surface); }
-.local-hint {
-  margin: 0; padding: 10px 16px; font-size: 12.5px;
-  color: var(--text-2); border-bottom: 1px solid var(--line);
-}
-.local-msg {
-  padding: 32px 20px; text-align: center;
-  color: var(--text-2); font-size: 14px; line-height: 2;
-}
-.local-msg .btn { margin-top: 12px; text-decoration: none; }
-.local-limit { padding: 10px 14px; font-size: 12px; color: var(--text-3); }
-.sheet-tabs {
-  display: flex; flex-wrap: wrap; gap: 6px;
-  padding: 10px 14px; border-bottom: 1px solid var(--line);
-}
-.sheet-tab {
-  font-size: 13px; padding: 6px 12px; cursor: pointer;
-  border: 1px solid var(--line); border-radius: var(--r-chip);
-  background: var(--surface); color: var(--text-2);
-}
-.sheet-tab.active {
-  background: var(--accent); color: var(--accent-text); border-color: var(--accent);
-}
-.sheet-scroll {
-  overflow: auto; max-height: calc(100vh - 300px); padding: 12px 14px;
-}
-.sheet-table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
-.sheet-table th, .sheet-table td {
-  border: 1px solid var(--line); padding: 6px 10px;
-  text-align: left; white-space: nowrap;
-}
-.sheet-table th {
-  background: var(--bg); color: var(--text); font-weight: 600;
-  position: sticky; top: 0;
-}
-.text-pre {
-  margin: 0; padding: 18px; white-space: pre-wrap; word-break: break-word;
-  font: 13px/1.75 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
-  color: var(--text); background: var(--surface);
 }
 
 /* ---------- 页脚 ---------- */
@@ -381,13 +312,6 @@ table.filelist td.num { color: var(--text-3); }
   .viewer-actions { gap: 8px; }
   .viewer-actions .btn { padding: 8px 14px; }
   .viewer-stage iframe,
-  .office-view iframe { height: calc(100vh - 250px); min-height: 380px; }
+  .office-iframe { height: calc(100vh - 250px); min-height: 380px; }
   .viewer-stage img.v-image { padding: 12px; }
-  .pdf-pages { padding: 8px; }
-  .pdf-page { margin-bottom: 10px; }
-  .pdf-bar { gap: 10px; padding: 9px 10px; }
-  .pdf-btn { padding: 7px 12px; }
-  .sheet-scroll { max-height: calc(100vh - 260px); padding: 8px; }
-  .sheet-tab { padding: 6px 10px; }
-  .text-pre { padding: 12px; font-size: 12px; }
 }

@@ -28,7 +28,6 @@
       sec_docs: "文档资料", sec_docs_hint: "点击卡片查看文件内容",
       sec_modules: "工具模块", sec_modules_hint: "预留扩展入口",
       meta_team: "团队：", card_updated: "更新 ", card_view: "查看 →",
-      card_view_new: "打开文件 ↗",
       badge_ready: "已上线", badge_pending: "开发中 · 预留入口", module_open: "打开工具",
       foot_team_suffix: " 项目组",
       doc_pdf: "PDF 文档", doc_image: "图片",
@@ -40,11 +39,6 @@
       viewer_use_pdfjs: "用网页预览", viewer_use_native: "用系统预览",
       viewer_office_hint: "正在通过在线预览服务打开。若长时间空白，请点「打开 / 下载文件」。",
       viewer_zoom_hint: "双指可缩放，点击图片可放大查看",
-      viewer_sheet_loading: "正在本地解析表格…",
-      viewer_sheet_failed: "表格解析失败，请点「打开 / 下载文件」用表格软件查看。",
-      viewer_sheet_hint: "表格在网页内本地解析，不会上传到任何外部服务。",
-      viewer_text_loading: "正在读取文件内容…",
-      viewer_text_failed: "文件读取失败，请点「打开 / 下载文件」。",
       viewer_ppt_hint: "演示文稿 / Word 文档无法在网页内还原排版，请点「打开 / 下载文件」用 Office 或 WPS 查看。",
       viewer_brand: "← 项目资料站", viewer_back: "← 返回主界面",
       viewer_open_pdf: "在新标签页打开 PDF",
@@ -66,18 +60,10 @@
       prefetch_viewer: true, prefetch_previews: true, hover_delay_ms: 250
     },
     preview: {
-      mobile_auto: true, pdf_engine: "pdfjs", office_online: false,
-      desktop_pdfjs: true, local_office: true, max_dpr: 2,
-      open_new_tab: false
+      mobile_auto: true, pdf_engine: "office", office_online: true,
+      max_dpr: 2
     },
-    subpages: { back_link: true, label: "← 返回主界面" },
-    /* 水印在后台「水印 / 打开方式」中维护。主站不叠加任何 CSS 水印层：
-       水印在上传时已真正写进 PDF / 图片文件内部，这里只保留结构以便兜底。 */
-    watermark: {
-      enabled: true, text: "互融共创 · 项目资料", sub: "",
-      color: "#1f1f22", opacity: 0.16, size: 30, rotate: -30,
-      mode: "tile", on_html: false, keep_source: true
-    },
+    /* 水印 / 子页返回键等后期功能已移除；HTML 子页直接挂在网页下，不做任何注入。 */
     docTypes: [
       { id: "pdf", label: "", ext: "pdf" },
       { id: "image", label: "", ext: "png,jpg,jpeg,gif,webp,svg,bmp" },
@@ -230,12 +216,6 @@
     link.href = href;
   }
 
-  /* 后台「水印 / 打开方式」里的开关：开启后点击卡片直接用新标签页打开原文件。
-     水印已在上传时写进文件内部，所以用浏览器自带的 PDF / 图片查看器打开也带着水印。 */
-  function openNewTabOn() {
-    return !!(CFG && CFG.preview && CFG.preview.open_new_tab);
-  }
-
   /* ---------- 主界面 ---------- */
   function renderHome() {
     var s = CFG.site;
@@ -247,19 +227,11 @@
     }
 
     var grid = document.getElementById("doc-grid");
-    var direct = openNewTabOn();
     if (grid) {
       (CFG.docs || []).forEach(function (doc) {
         if (!doc || doc.hidden) return;
         var a = el("a", "doc-card");
-        if (direct) {
-          a.href = doc.file;
-          a.target = "_blank";
-          a.rel = "noopener";
-          a.setAttribute("data-direct-open", "1");
-        } else {
-          a.href = "viewer.html?id=" + encodeURIComponent(doc.id);
-        }
+        a.href = "viewer.html?id=" + encodeURIComponent(doc.id);
         a.setAttribute("data-preload-id", doc.id);
         a.appendChild(el("span", "doc-type", typeLabel(doc.type)));
         a.appendChild(el("h3", null, doc.title));
@@ -267,7 +239,7 @@
         if (doc.summary) a.appendChild(el("div", "doc-summary", doc.summary));
         var foot = el("div", "doc-foot");
         foot.appendChild(el("span", null, L("card_updated") + (doc.date || "")));
-        foot.appendChild(el("span", null, direct ? L("card_view_new") : L("card_view")));
+        foot.appendChild(el("span", null, L("card_view")));
         a.appendChild(foot);
         grid.appendChild(a);
       });
@@ -305,22 +277,12 @@
   }
 
   /* ============================================================
-     移动端在线预览
-     - PDF：手机 / 小屏改用本地 PDF.js 逐页渲染到 canvas，绕开
-       iOS Safari、微信等浏览器不内嵌 PDF 的限制；桌面保持原生 iframe。
-     - Office（PPT / Excel / Word）：通过在线预览服务内嵌，并保留
-       「打开 / 下载文件」按钮兜底。
-     - 图片：沿用预览图，补双指缩放与点击放大。
-     所有增强可在后台「移动预览」一键关闭，关闭后完全回到旧行为。
+     在线预览（微软 Office 在线预览服务）
+     - PDF / Office（PPT / Excel / Word）：通过 view.officeapps.live.com 内嵌预览
+     - 图片：沿用预览图，补双指缩放与点击放大
+     电脑端与手机端统一走在线预览，不依赖站内本地解析库。
      ============================================================ */
-  var PV_KEY = "hrgc_preview_mode_v1";
-  var pvToken = 0;
-  var pdfLibPromise = null;
   var OFFICE_EXT = /^(doc|docx|dot|dotx|xls|xlsx|xlt|xlsm|xlsb|csv|ppt|pptx|pps|ppsx|pot|pptm|odt|ods|odp)$/i;
-  var sheetLibPromise = null;
-  var SHEET_EXT = /^(xls|xlsx|xlsm|xlsb|ods|csv)$/i;
-  var TEXT_EXT = /^(txt|md|json|js|css|xml|log|yml|yaml|ini|bat|sh|py)$/i;
-  var LOCAL_EXT = /^(xls|xlsx|xlsm|xlsb|ods|csv|txt|md|json|js|css|xml|log|yml|yaml|ini|bat|sh|py|doc|docx|dot|dotx|xlt|ppt|pptx|pps|ppsx|pot|pptm|odt|odp)$/i;
 
   function pvSettings() {
     var d = DEFAULT.preview, s = (CFG && CFG.preview) || {}, o = {};
@@ -336,169 +298,20 @@
     var base = String((typeof location !== "undefined" && location.href) || "").split(/[?#]/)[0];
     return base.replace(/\/[^/]*$/, "/") + String(f).replace(/^\//, "");
   }
-  function pvQueryMode() {
-    try {
-      var m = new URLSearchParams(location.search).get("pv");
-      return (m === "js" || m === "native") ? m : "";
-    } catch (e) { return ""; }
-  }
-  function pvStoredMode() {
-    try {
-      var m = localStorage.getItem(PV_KEY);
-      return (m === "js" || m === "native") ? m : "";
-    } catch (e) { return ""; }
-  }
-  function pvIsMobile() {
-    try {
-      var ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
-      if (/Android|iPhone|iPad|iPod|Mobile|MicroMessenger|QQBrowser|HarmonyOS|Windows Phone/i.test(ua)) return true;
-      if (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) return true;
-      if (typeof window !== "undefined" && window.innerWidth && window.innerWidth <= 820) return true;
-    } catch (e) {}
-    return false;
-  }
-  /* 'js' = 网页内逐页预览；'native' = 浏览器原生 iframe。
-     优先级：URL 参数 pv > 访客手动选择 > 设备自动判定。 */
-  function pvMode(doc) {
-    if (!doc || doc.type !== "pdf") return "native";
-    var P = pvSettings();
-    if (!P.mobile_auto && !P.desktop_pdfjs) return "native";
-    var forced = pvQueryMode() || pvStoredMode();
-    if (forced) return forced;
-    if (pvIsMobile()) return P.mobile_auto && P.pdf_engine !== "native" ? "js" : "native";
-    return P.desktop_pdfjs ? "js" : "native";
-  }
-  function pvToggle(mode) {
-    try { localStorage.setItem(PV_KEY, mode); } catch (e) {}
-    try {
-      var parts = [];
-      new URLSearchParams(location.search).forEach(function (v, k) {
-        if (k !== "pv") parts.push(encodeURIComponent(k) + "=" + encodeURIComponent(v));
-      });
-      location.href = String(location.pathname || "") + (parts.length ? "?" + parts.join("&") : "") + String(location.hash || "");
-    } catch (e) { try { location.reload(); } catch (e2) {} }
+
+  /* 生成微软 Office 在线预览的 iframe 地址（只对公开可达的 https 文件有效） */
+  function officeUrl(file) {
+    return "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(absUrl(file));
   }
 
-  function loadPdfLib() {
-    if (pdfLibPromise) return pdfLibPromise;
-    pdfLibPromise = new Promise(function (resolve, reject) {
-      if (typeof pdfjsLib !== "undefined") { resolve(pdfjsLib); return; }
-      var sc = document.createElement("script");
-      sc.src = "vendor/pdfjs/pdf.min.js";
-      sc.async = true;
-      sc.onload = function () {
-        if (typeof pdfjsLib === "undefined") { reject(new Error("pdf.js 未就绪")); return; }
-        try { pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdfjs/pdf.worker.min.js"; } catch (e) {}
-        resolve(pdfjsLib);
-      };
-      sc.onerror = function () { reject(new Error("pdf.js 加载失败")); };
-      (document.head || document.body).appendChild(sc);
-    });
-    return pdfLibPromise;
-  }
-
-  function renderPdfJs(stage, doc) {
-    var token = ++pvToken;
-    var P = pvSettings();
-    var view = el("div", "pdf-view");
-
-    var bar = el("div", "pdf-bar");
-    var prev = el("button", "pdf-btn", L("viewer_pdf_prev"));
-    var next = el("button", "pdf-btn", L("viewer_pdf_next"));
-    var info = el("span", "pdf-info", L("viewer_pdf_loading"));
-    prev.type = next.type = "button";
-    bar.appendChild(prev); bar.appendChild(info); bar.appendChild(next);
-    view.appendChild(bar);
-
-    var msg = el("div", "pdf-msg", L("viewer_pdf_loading"));
-    view.appendChild(msg);
-    var list = el("div", "pdf-pages");
-    view.appendChild(list);
-    stage.appendChild(view);
-
-    var pdf = null, total = 0, current = 1, pages = [], rendering = {}, done = {};
-
-    function showInfo() {
-      info.textContent = total ? (current + " / " + total + " " + L("viewer_pdf_page")) : L("viewer_pdf_loading");
-      prev.disabled = current <= 1;
-      next.disabled = !total || current >= total;
-    }
-    function renderPage(n) {
-      if (token !== pvToken || !pdf || n < 1 || n > pages.length || rendering[n] || done[n]) return;
-      rendering[n] = 1;
-      pdf.getPage(n).then(function (page) {
-        if (token !== pvToken) { rendering[n] = 0; return null; }
-        var avail = Math.max(240, (list.clientWidth || (typeof window !== "undefined" && window.innerWidth) || 360) - 24);
-        var v1 = page.getViewport({ scale: 1 });
-        var dpr = Math.min(P.max_dpr, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
-        var vp = page.getViewport({ scale: (avail / v1.width) * dpr });
-        var cv = document.createElement("canvas");
-        cv.className = "pdf-canvas";
-        cv.width = Math.max(1, Math.floor(vp.width));
-        cv.height = Math.max(1, Math.floor(vp.height));
-        cv.style.width = "100%"; cv.style.height = "auto";
-        pages[n - 1].appendChild(cv);
-        return page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise.then(function () {
-          done[n] = 1; rendering[n] = 0;
-        });
-      }).catch(function () { rendering[n] = 0; });
-    }
-    function go(n) {
-      if (n < 1 || (total && n > total)) return;
-      current = n; showInfo();
-      var box = pages[n - 1];
-      if (box && box.scrollIntoView) {
-        try { box.scrollIntoView({ behavior: "smooth", block: "start" }); }
-        catch (e) { try { box.scrollIntoView(); } catch (e2) {} }
-      }
-      renderPage(n); renderPage(n + 1);
-    }
-    if (typeof prev.addEventListener === "function") {
-      prev.addEventListener("click", function () { go(current - 1); });
-      next.addEventListener("click", function () { go(current + 1); });
-    }
-
-    loadPdfLib().then(function (lib) {
-      if (token !== pvToken) return null;
-      return lib.getDocument({
-        url: doc.file,
-        onProgress: function (d) {
-          if (token !== pvToken || !d || !d.total) return;
-          msg.textContent = L("viewer_pdf_loading") + " " + Math.round(d.loaded / d.total * 100) + "%";
-        }
-      }).promise;
-    }).then(function (pdfDoc) {
-      if (token !== pvToken || !pdfDoc) return;
-      pdf = pdfDoc; total = pdfDoc.numPages;
-      msg.style.display = "none";
-      for (var i = 1; i <= total; i++) {
-        var box = el("div", "pdf-page");
-        box.setAttribute("data-n", String(i));
-        box.appendChild(el("div", "pdf-page-num", i + " / " + total + " " + L("viewer_pdf_page")));
-        list.appendChild(box); pages.push(box);
-      }
-      showInfo();
-      if (typeof IntersectionObserver === "function") {
-        try {
-          var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (en) {
-              if (!en.isIntersecting) return;
-              var n = Number(en.target.getAttribute("data-n"));
-              renderPage(n); renderPage(n + 1);
-            });
-          }, { rootMargin: "300px 0px" });
-          pages.forEach(function (b) { io.observe(b); });
-        } catch (e) { renderPage(1); renderPage(2); }
-      } else { renderPage(1); renderPage(2); }
-    }).catch(function () {
-      if (token !== pvToken) return;
-      msg.textContent = L("viewer_pdf_failed");
-      var fb = el("a", "btn primary", L("viewer_open_file"));
-      fb.href = doc.file; fb.target = "_blank"; fb.rel = "noopener";
-      msg.appendChild(document.createElement("br"));
-      msg.appendChild(fb);
-    });
-    showInfo();
+  function renderOfficeFrame(stage, doc) {
+    var f = el("iframe");
+    f.src = officeUrl(doc.file);
+    f.title = doc.title;
+    f.className = "office-iframe";
+    f.setAttribute("allow", "fullscreen");
+    stage.appendChild(f);
+    stage.appendChild(el("p", "office-hint", L("viewer_office_hint")));
   }
 
   function renderImagePreview(stage, doc) {
@@ -513,121 +326,6 @@
     }
     stage.appendChild(img);
     stage.appendChild(el("p", "v-zoom-hint", L("viewer_zoom_hint")));
-  }
-
-  /* 本地预览：彻底移除微软在线预览服务（国内线路极慢且常被拦）。
-     - Excel / CSV：站内 SheetJS 解析成可滚动表格，多工作表切换
-     - 文本类：直接读取并显示原文
-     - PPT / Word：无法在网页内还原排版，给明确的打开 / 下载提示
-     全部在访客浏览器内完成，文件不上传任何第三方服务。 */
-  function loadSheetLib() {
-    if (sheetLibPromise) return sheetLibPromise;
-    sheetLibPromise = new Promise(function (resolve, reject) {
-      if (typeof XLSX !== "undefined") { resolve(XLSX); return; }
-      var sc = document.createElement("script");
-      sc.src = "vendor/xlsx/xlsx.full.min.js";
-      sc.async = true;
-      sc.onload = function () {
-        if (typeof XLSX === "undefined") { reject(new Error("SheetJS 未就绪")); return; }
-        resolve(XLSX);
-      };
-      sc.onerror = function () { reject(new Error("SheetJS 加载失败")); };
-      (document.head || document.body).appendChild(sc);
-    });
-    return sheetLibPromise;
-  }
-  function localWrap(stage, hint) {
-    var wrap = el("div", "local-view");
-    if (hint) wrap.appendChild(el("p", "local-hint", hint));
-    var msg = el("div", "local-msg", "");
-    var body = el("div", "local-body");
-    wrap.appendChild(msg); wrap.appendChild(body);
-    stage.appendChild(wrap);
-    return { wrap: wrap, msg: msg, body: body };
-  }
-  function localFail(box, text, doc) {
-    box.msg.textContent = text;
-    var a = el("a", "btn primary", L("viewer_open_file"));
-    a.href = doc.file; a.target = "_blank"; a.rel = "noopener";
-    box.msg.appendChild(document.createElement("br"));
-    box.msg.appendChild(a);
-  }
-  function renderFallbackCard(stage, doc) {
-    var box = el("div", "v-nopreview");
-    box.appendChild(el("p", null, L("viewer_ppt_hint")));
-    var a = el("a", "btn primary", L("viewer_open_file"));
-    a.href = doc.file; a.target = "_blank"; a.rel = "noopener";
-    box.appendChild(a);
-    stage.appendChild(box);
-  }
-  function renderText(stage, doc) {
-    var box = localWrap(stage, "");
-    box.msg.textContent = L("viewer_text_loading");
-    if (typeof fetch !== "function") { localFail(box, L("viewer_text_failed"), doc); return; }
-    fetch(doc.file).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.text();
-    }).then(function (t) {
-      box.msg.style.display = "none";
-      var pre = el("pre", "text-pre");
-      pre.textContent = t;
-      box.body.appendChild(pre);
-    }).catch(function () { localFail(box, L("viewer_text_failed"), doc); });
-  }
-  function renderSheet(stage, doc) {
-    var box = localWrap(stage, L("viewer_sheet_hint"));
-    box.msg.textContent = L("viewer_sheet_loading");
-    if (typeof fetch !== "function") { localFail(box, L("viewer_sheet_failed"), doc); return; }
-    Promise.all([
-      loadSheetLib(),
-      fetch(doc.file).then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.arrayBuffer();
-      })
-    ]).then(function (res) {
-      var XLSX = res[0], wb = XLSX.read(new Uint8Array(res[1]), { type: "array" });
-      var names = wb.SheetNames || [];
-      if (!names.length) throw new Error("empty workbook");
-      box.msg.style.display = "none";
-      var tabs = el("div", "sheet-tabs");
-      var scroll = el("div", "sheet-scroll");
-      box.body.appendChild(tabs); box.body.appendChild(scroll);
-      var btns = [], byName = {};
-      function show(name) {
-        scroll.textContent = "";
-        btns.forEach(function (b) { if (b.classList && b.classList.remove) b.classList.remove("active"); });
-        if (byName[name] && byName[name].classList && byName[name].classList.add) byName[name].classList.add("active");
-        var rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "", blankrows: false });
-        var maxR = Math.min(rows.length, 150), maxC = 0, i, j;
-        for (i = 0; i < maxR; i++) maxC = Math.max(maxC, (rows[i] || []).length);
-        maxC = Math.min(maxC, 30);
-        var table = el("table", "sheet-table");
-        for (i = 0; i < maxR; i++) {
-          var tr = el("tr");
-          for (j = 0; j < maxC; j++) {
-            var cell = el(i === 0 ? "th" : "td");
-            var v = (rows[i] || [])[j];
-            cell.textContent = v == null ? "" : String(v);
-            tr.appendChild(cell);
-          }
-          table.appendChild(tr);
-        }
-        scroll.appendChild(table);
-        if (rows.length > maxR) scroll.appendChild(el("p", "local-limit", "仅显示前 " + maxR + " 行，完整内容请打开原文件。"));
-      }
-      names.forEach(function (name) {
-        var b = el("button", "sheet-tab", name);
-        b.type = "button"; byName[name] = b; btns.push(b);
-        if (typeof b.addEventListener === "function") b.addEventListener("click", function () { show(name); });
-        tabs.appendChild(b);
-      });
-      show(names[0]);
-    }).catch(function () { localFail(box, L("viewer_sheet_failed"), doc); });
-  }
-  function renderLocalViewer(stage, doc, ext) {
-    if (SHEET_EXT.test(ext)) return renderSheet(stage, doc);
-    if (TEXT_EXT.test(ext)) return renderText(stage, doc);
-    return renderFallbackCard(stage, doc);
   }
 
   /* ---------- 查看页 ---------- */
@@ -670,33 +368,19 @@
     var open = el("a", "btn primary", openLabel);
     open.href = doc.file; open.target = "_blank"; open.rel = "noopener";
     actions.appendChild(open);
-    /* PDF 可随时在「网页内预览」与「浏览器原生预览」间切换，选择记在本机 */
-    if (doc.type === "pdf") {
-      var mode = pvMode(doc);
-      var toggle = el("button", "btn", mode === "js" ? L("viewer_use_native") : L("viewer_use_pdfjs"));
-      toggle.type = "button";
-      toggle.setAttribute("id", "btn-toggle-preview");
-      if (typeof toggle.addEventListener === "function") {
-        toggle.addEventListener("click", function () { pvToggle(mode === "js" ? "native" : "js"); });
-      }
-      actions.appendChild(toggle);
-    }
     head.appendChild(actions);
 
-    var P = pvSettings();
     var ext = extOf(doc.file);
     if (doc.type === "image") {
       renderImagePreview(stage, doc);
-    } else if (doc.type === "pdf" && pvMode(doc) === "js") {
-      renderPdfJs(stage, doc);
-    } else if (doc.type === "pdf" || doc.type === "html") {
+    } else if (doc.type === "pdf" || OFFICE_EXT.test(ext)) {
+      renderOfficeFrame(stage, doc);
+    } else if (doc.type === "html") {
       var f = el("iframe");
       f.src = doc.file;
       f.title = doc.title;
       f.setAttribute("allow", "fullscreen");
       stage.appendChild(f);
-    } else if (P.local_office && LOCAL_EXT.test(ext)) {
-      renderLocalViewer(stage, doc, ext);
     } else {
       var box = el("div", "v-nopreview");
       box.appendChild(el("p", null, L("viewer_no_preview")));
@@ -831,8 +515,7 @@
   function buildIdleQueue() {
     P = preloadSettings();          // 以最终线上配置为准，避免用默认策略抢跑
     if (P.mode === "off" || !P.on_idle) return;
-    /* 新标签页直开模式下不会进入查看页，预热骨架只是浪费一次请求 */
-    if (P.prefetch_viewer && !openNewTabOn()) enqueue("viewer.html");
+    if (P.prefetch_viewer) enqueue("viewer.html");
     if (P.prefetch_previews) {
       ((CFG && CFG.docs) || []).forEach(function (d) {
         if (d && d.type === "image") enqueue(previewOf(d.file));
@@ -900,7 +583,6 @@
   }
 
   function start(fallback) {
-    pvToken++;   /* 配置重绘时作废进行中的异步预览，避免写入已移除的节点 */
     ["doc-grid", "module-list", "viewer-head", "viewer-stage"].forEach(function (id) {
       clearNode(document.getElementById(id));
     });
