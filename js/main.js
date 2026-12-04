@@ -28,6 +28,7 @@
       sec_docs: "文档资料", sec_docs_hint: "点击卡片查看文件内容",
       sec_modules: "工具模块", sec_modules_hint: "预留扩展入口",
       meta_team: "团队：", card_updated: "更新 ", card_view: "查看 →",
+      card_view_new: "打开文件 ↗",
       badge_ready: "已上线", badge_pending: "开发中 · 预留入口", module_open: "打开工具",
       foot_team_suffix: " 项目组",
       doc_pdf: "PDF 文档", doc_image: "图片",
@@ -66,9 +67,17 @@
     },
     preview: {
       mobile_auto: true, pdf_engine: "pdfjs", office_online: false,
-      desktop_pdfjs: true, local_office: true, max_dpr: 2
+      desktop_pdfjs: true, local_office: true, max_dpr: 2,
+      open_new_tab: false
     },
     subpages: { back_link: true, label: "← 返回主界面" },
+    /* 水印在后台「水印 / 打开方式」中维护。主站不叠加任何 CSS 水印层：
+       水印在上传时已真正写进 PDF / 图片文件内部，这里只保留结构以便兜底。 */
+    watermark: {
+      enabled: true, text: "互融共创 · 项目资料", sub: "",
+      color: "#1f1f22", opacity: 0.16, size: 30, rotate: -30,
+      mode: "tile", on_html: false, keep_source: true
+    },
     docTypes: [
       { id: "pdf", label: "", ext: "pdf" },
       { id: "image", label: "", ext: "png,jpg,jpeg,gif,webp,svg,bmp" },
@@ -221,6 +230,12 @@
     link.href = href;
   }
 
+  /* 后台「水印 / 打开方式」里的开关：开启后点击卡片直接用新标签页打开原文件。
+     水印已在上传时写进文件内部，所以用浏览器自带的 PDF / 图片查看器打开也带着水印。 */
+  function openNewTabOn() {
+    return !!(CFG && CFG.preview && CFG.preview.open_new_tab);
+  }
+
   /* ---------- 主界面 ---------- */
   function renderHome() {
     var s = CFG.site;
@@ -232,11 +247,19 @@
     }
 
     var grid = document.getElementById("doc-grid");
+    var direct = openNewTabOn();
     if (grid) {
       (CFG.docs || []).forEach(function (doc) {
         if (!doc || doc.hidden) return;
         var a = el("a", "doc-card");
-        a.href = "viewer.html?id=" + encodeURIComponent(doc.id);
+        if (direct) {
+          a.href = doc.file;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.setAttribute("data-direct-open", "1");
+        } else {
+          a.href = "viewer.html?id=" + encodeURIComponent(doc.id);
+        }
         a.setAttribute("data-preload-id", doc.id);
         a.appendChild(el("span", "doc-type", typeLabel(doc.type)));
         a.appendChild(el("h3", null, doc.title));
@@ -244,7 +267,7 @@
         if (doc.summary) a.appendChild(el("div", "doc-summary", doc.summary));
         var foot = el("div", "doc-foot");
         foot.appendChild(el("span", null, L("card_updated") + (doc.date || "")));
-        foot.appendChild(el("span", null, L("card_view")));
+        foot.appendChild(el("span", null, direct ? L("card_view_new") : L("card_view")));
         a.appendChild(foot);
         grid.appendChild(a);
       });
@@ -808,7 +831,8 @@
   function buildIdleQueue() {
     P = preloadSettings();          // 以最终线上配置为准，避免用默认策略抢跑
     if (P.mode === "off" || !P.on_idle) return;
-    if (P.prefetch_viewer) enqueue("viewer.html");
+    /* 新标签页直开模式下不会进入查看页，预热骨架只是浪费一次请求 */
+    if (P.prefetch_viewer && !openNewTabOn()) enqueue("viewer.html");
     if (P.prefetch_previews) {
       ((CFG && CFG.docs) || []).forEach(function (d) {
         if (d && d.type === "image") enqueue(previewOf(d.file));
