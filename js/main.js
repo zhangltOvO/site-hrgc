@@ -60,7 +60,7 @@
       prefetch_viewer: true, prefetch_previews: true, hover_delay_ms: 250
     },
     preview: {
-      mobile_auto: true, pdf_engine: "office", office_online: true,
+      mobile_auto: true, pdf_engine: "native",
       max_dpr: 2
     },
     /* 水印 / 子页返回键等后期功能已移除；HTML 子页直接挂在网页下，不做任何注入。 */
@@ -277,12 +277,12 @@
   }
 
   /* ============================================================
-     在线预览（微软 Office 在线预览服务）
-     - PDF / Office（PPT / Excel / Word）：通过 view.officeapps.live.com 内嵌预览
+     文件预览（最初版：网页原生 iframe 直接嵌套文件）
+     - PDF：<iframe src=xxx.pdf> 由浏览器内置阅读器 / Adobe Acrobat 插件渲染
      - 图片：沿用预览图，补双指缩放与点击放大
-     电脑端与手机端统一走在线预览，不依赖站内本地解析库。
+     - HTML：<iframe src=xxx.html> 直接挂载在网页下
+     电脑端与手机端统一用原生嵌套，不依赖任何第三方在线预览服务。
      ============================================================ */
-  var OFFICE_EXT = /^(doc|docx|dot|dotx|xls|xlsx|xlt|xlsm|xlsb|csv|ppt|pptx|pps|ppsx|pot|pptm|odt|ods|odp)$/i;
 
   function pvSettings() {
     var d = DEFAULT.preview, s = (CFG && CFG.preview) || {}, o = {};
@@ -293,25 +293,15 @@
   function extOf(f) {
     return String(f || "").split(/[?#]/)[0].split(".").pop().toLowerCase();
   }
-  function absUrl(f) {
-    if (/^https?:\/\//i.test(String(f))) return String(f);
-    var base = String((typeof location !== "undefined" && location.href) || "").split(/[?#]/)[0];
-    return base.replace(/\/[^/]*$/, "/") + String(f).replace(/^\//, "");
-  }
 
-  /* 生成微软 Office 在线预览的 iframe 地址（只对公开可达的 https 文件有效） */
-  function officeUrl(file) {
-    return "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(absUrl(file));
-  }
-
-  function renderOfficeFrame(stage, doc) {
+  /* 原生嵌套 PDF：浏览器 / Acrobat 插件直接渲染，无第三方服务依赖 */
+  function renderPdfFrame(stage, doc) {
     var f = el("iframe");
-    f.src = officeUrl(doc.file);
+    f.src = doc.file;
     f.title = doc.title;
-    f.className = "office-iframe";
+    f.className = "pdf-iframe";
     f.setAttribute("allow", "fullscreen");
     stage.appendChild(f);
-    stage.appendChild(el("p", "office-hint", L("viewer_office_hint")));
   }
 
   function renderImagePreview(stage, doc) {
@@ -373,8 +363,8 @@
     var ext = extOf(doc.file);
     if (doc.type === "image") {
       renderImagePreview(stage, doc);
-    } else if (doc.type === "pdf" || OFFICE_EXT.test(ext)) {
-      renderOfficeFrame(stage, doc);
+    } else if (doc.type === "pdf") {
+      renderPdfFrame(stage, doc);
     } else if (doc.type === "html") {
       var f = el("iframe");
       f.src = doc.file;

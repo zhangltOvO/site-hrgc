@@ -222,12 +222,8 @@ a:hover { text-decoration: underline; }
 .viewer-stage .v-nopreview .btn { display: inline-block; text-decoration: none; }
 .viewer-empty { padding: 60px 20px; text-align: center; color: var(--text-2); }
 
-/* ---------- 在线预览 ---------- */
-.office-hint {
-  margin: 0; padding: 10px 16px; font-size: 12.5px;
-  color: var(--text-2); border-bottom: 1px solid var(--line);
-}
-.office-iframe {
+/* ---------- 原生嵌套 PDF 预览 ---------- */
+.pdf-iframe {
   display: block; width: 100%; height: calc(100vh - 260px);
   min-height: 420px; border: 0; background: #fff;
 }
@@ -312,6 +308,6 @@ table.filelist td.num { color: var(--text-3); }
   .viewer-actions { gap: 8px; }
   .viewer-actions .btn { padding: 8px 14px; }
   .viewer-stage iframe,
-  .office-iframe { height: calc(100vh - 250px); min-height: 380px; }
+  .pdf-iframe { height: calc(100vh - 250px); min-height: 380px; }
   .viewer-stage img.v-image { padding: 12px; }
 }
