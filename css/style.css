@@ -227,6 +227,21 @@ a:hover { text-decoration: underline; }
   display: block; width: 100%; height: calc(100vh - 260px);
   min-height: 420px; border: 0; background: #fff;
 }
+/* ---------- 移动端 pdf.js 逐页渲染 ---------- */
+.pdfjs-wrap { background: #fff; }
+.pdfjs-status {
+  margin: 0; padding: 28px 16px; text-align: center;
+  font-size: 14px; color: var(--text-2);
+}
+.pdfjs-pages { padding: 0; background: #fff; }
+.pdfjs-pages canvas { display: block; width: 100%; height: auto; }
+.pdfjs-bar {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface);
+}
+.pdfjs-bar .btn { padding: 8px 16px; }
+.pdfjs-bar .btn[disabled] { opacity: .4; cursor: default; }
+.pdfjs-indicator { font-size: 13px; color: var(--text-2); min-width: 96px; text-align: center; }
 .viewer-stage img.v-image {
   display: block; max-width: 100%; height: auto; margin: 0 auto;
   padding: 20px; cursor: zoom-in;
