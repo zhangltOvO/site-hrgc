@@ -741,13 +741,13 @@
     /* 预载策略必须等线上 config.json 确定后再启动：
        若用内置默认策略抢跑，后台把模式设为 off / all 时会出现误判。 */
 
-    /* 带随机参数 + no-cache 请求头，绕过 GitHub Pages 的 CDN 缓存；
-       后台每次保存都会递增 revision，若某 CDN 节点仍返回更旧的配置，
-       则忽略该响应，避免刷新后「看起来恢复成初始值」。 */
-    fetch("config.json?t=" + Date.now(), {
-      cache: "no-store",
-      headers: { "Cache-Control": "no-cache", "Pragma": "no-cache" }
-    })
+    /* 平时走边缘缓存（Cloudflare 已对 config.json 开 cache_everything），
+       弱网/现场网络下不再每次跨洋回源；后台改完点「强制刷新」(?t=...) 才绕过缓存。
+       仍保留 revision 比较：若某节点返回更旧的配置则忽略，避免「刷新后恢复初始值」。 */
+    var bust = force ? ("?t=" + Date.now()) : "";
+    fetch("config.json" + bust, force
+      ? { cache: "no-store", headers: { "Cache-Control": "no-cache", "Pragma": "no-cache" } }
+      : { cache: "default" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) {
         var cached = readCache();
